@@ -374,12 +374,15 @@ jobs:
           set -euo pipefail
           export ROBOCORP_HOME="$RUNNER_TEMP/jat-linux-initial"
           native_freeze="environment_${JAT_PLATFORM}_freeze.yaml"
-          if [[ -f "$native_freeze" ]]; then mv -- "$native_freeze" "$RUNNER_TEMP/legacy-$native_freeze"; fi
+          if [[ -f "$native_freeze" ]]; then mv -- "$native_freeze" "$RUNNER_TEMP/tracked-$native_freeze"; fi
           "$RCC_PATH" task run --robot "$PWD/robot.yaml" --task JAT -- --help
           freeze="output/$native_freeze"
           grep -Fq 'dependencies: rcc-provider-plan-v1' "$freeze"
           grep -Fq 'provider: rattler' "$freeze"
           grep -Fq 'python scripts/install_hauler.py' "$freeze"
+          if [[ "$JAT_PLATFORM" == linux_amd64 ]]; then
+            cmp -- "$freeze" "$RUNNER_TEMP/tracked-$native_freeze"
+          fi
           cp -- "$freeze" "$native_freeze"
 
       - name: Prove the Linux freeze is selected
