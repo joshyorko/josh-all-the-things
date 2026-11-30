@@ -60,11 +60,11 @@ def test_rcc_adapter_uses_released_json_commands_and_returns_metadata(tmp_path):
     manifest = write_rcca(archive)
     runner = RecordingRunner(
         [
-            result(stdout="rcc v18.19.12\n"),
+            result(stdout="rcc v18.20.0\n"),
             result(stdout=json.dumps({"artifactDigest": "sha256:" + "a" * 64, "specificationDigest": "sha256:" + "b" * 64, "legacyBlueprintKey": "c" * 16})),
             result(stdout="published\n"),
             result(stdout=json.dumps(verified_acquire_payload(manifest["artifactDigest"]))),
-            result(stdout="rcc v18.19.12\n"),
+            result(stdout="rcc v18.20.0\n"),
             result(stdout="[]\n"),
         ]
     )
@@ -77,7 +77,7 @@ def test_rcc_adapter_uses_released_json_commands_and_returns_metadata(tmp_path):
     assert metadata.artifact == "sha256:" + "a" * 64
     assert metadata.specification_digest == "sha256:" + "b" * 64
     assert metadata.legacy_blueprint_key == "c" * 16
-    assert metadata.rcc_version == "v18.19.12"
+    assert metadata.rcc_version == "v18.20.0"
     assert acquired.artifact == metadata.artifact
     assert [call[0] for call in runner.calls] == [
         ["/tools/rcc", "version"],
@@ -90,7 +90,7 @@ def test_rcc_adapter_uses_released_json_commands_and_returns_metadata(tmp_path):
 
 
 def test_rcc_adapter_rejects_non_json_verification_output(tmp_path):
-    runner = RecordingRunner([result(stdout="rcc v18.19.12\n"), result(stdout="not-json")])
+    runner = RecordingRunner([result(stdout="rcc v18.20.0\n"), result(stdout="not-json")])
     adapter = RCCArtifactAdapter(runner)
     try:
         adapter.verify(tmp_path / "robot.yaml")
@@ -110,7 +110,7 @@ def test_export_obeys_acquisition_archive_size_bound(tmp_path, monkeypatch, size
     archive_size = archive.stat().st_size
     monkeypatch.setattr(rcc_artifacts, "_MAX_RCC_ARCHIVE_SIZE", archive_size + size_delta)
     runner = RecordingRunner([
-        result(stdout="rcc v18.19.12\n"),
+        result(stdout="rcc v18.20.0\n"),
         result(stdout=json.dumps({"artifactDigest": "sha256:" + "a" * 64, "specificationDigest": "sha256:" + "b" * 64, "legacyBlueprintKey": "c" * 16})),
         result(stdout="exported\n"),
     ])
@@ -336,6 +336,6 @@ def test_rcc_adapter_rejects_unsupported_version(tmp_path):
     try:
         adapter.publish_and_export(tmp_path, tmp_path / "environment.rcca")
     except RuntimeError as error:
-        assert "v18.19.12" in str(error)
+        assert "v18.20.0" in str(error)
     else:
         raise AssertionError("unsupported RCC version was accepted")

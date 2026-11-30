@@ -11,11 +11,11 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_RCC = "rcc"
-EXPECTED_RCC_VERSION = "v18.19.12"
+EXPECTED_RCC_VERSION = "v18.20.0"
 RCC_SOURCE = {
     "repository": "https://github.com/joshyorko/rcc",
-    "tag": "v18.19.12",
-    "commit": "22f64b93130ed54c2280f790d6ee5e178c0533f2",
+    "tag": "v18.20.0",
+    "commit": "734a6ed24b603ab1c32ee9246e17f04686216f31",
 }
 HAULER_VERSION_COMMAND = (
     "python",
