@@ -92,17 +92,34 @@ def test_automatic_conflict_retries_and_never_accepts_foreign_listener(
     assert {child.pid for child in psutil.Process().children()} == before
 
 
-def test_explicit_conflict_fails_without_ready_or_fallback(tmp_path):
+@pytest.mark.parametrize("ownership_denied", [False, True])
+def test_explicit_conflict_fails_without_ready_or_fallback(tmp_path, monkeypatch, ownership_denied):
+    attempts = []
+
+    class RecordingServer(Server):
+        def serve_fileserver_command(self, store, temp, directory, port):
+            attempts.append(port)
+            return super().serve_fileserver_command(store, temp, directory, port)
+
+    def deny_ownership(*args, **kwargs):
+        raise psutil.AccessDenied()
+
+    if ownership_denied:
+        monkeypatch.setattr(psutil.Process, "net_connections", deny_ownership)
+    before = {child.pid for child in psutil.Process().children()}
     with socket.socket() as occupied:
         occupied.bind(("127.0.0.1", 0))
         occupied.listen()
         port = occupied.getsockname()[1]
-        with pytest.raises(RuntimeError, match=f"port {port} exited"):
+        with pytest.raises(RuntimeError, match=f"port {port} exited|cannot verify Hauler listener ownership"):
             run(
                 tmp_path,
                 ServeRequest(haul="synthetic", fileserver_port=port, startup_timeout=5),
                 lambda _: pytest.fail("foreign listener must not qualify"),
+                hauler=RecordingServer(),
             )
+    assert attempts == [port]
+    assert {child.pid for child in psutil.Process().children()} == before
 
 
 def test_startup_timeout_stops_child(tmp_path):
