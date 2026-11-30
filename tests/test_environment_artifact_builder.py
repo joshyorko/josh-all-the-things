@@ -54,7 +54,7 @@ def write_fake_rcc(path: Path, log: Path) -> None:
         "        exit_code = subprocess.run(command, check=False, capture_output=True).returncode\n"
         "    print(json.dumps({'artifactDigest': 'sha256:' + 'a' * 64, 'exitCode': exit_code}))\n"
         "elif args == ['version']:\n"
-        "    print(os.environ.get('JAT_FAKE_RCC_VERSION', 'v18.19.12'))\n"
+        "    print(os.environ.get('JAT_FAKE_RCC_VERSION', 'v18.20.0'))\n"
     )
     path.chmod(0o755)
 
@@ -137,7 +137,7 @@ def test_build_uses_official_publish_export_acquire_and_exec_flow(tmp_path, monk
         "jat_git_sha": "d" * 40,
         "legacy_blueprint_key": "c" * 16,
         "platform": result["platform"],
-        "rcc_version": "v18.19.12",
+        "rcc_version": "v18.20.0",
         "hauler_version": "v2.2.0-dev.5",
         "rcc_source": {**RCC_SOURCE, "asset": "rcc-linux64", "sha256": "0" * 64},
         "specification_digest": "sha256:" + "b" * 64,
@@ -371,7 +371,7 @@ def test_builder_rejects_unsupported_rcc_before_publish(tmp_path, monkeypatch):
     write_fake_rcc(rcc, log)
     monkeypatch.setenv("JAT_FAKE_RCC_VERSION", "v18.19.2")
 
-    with pytest.raises(RuntimeError, match="v18.19.12"):
+    with pytest.raises(RuntimeError, match="v18.20.0"):
         main([
             "--robot",
             str(robot),
@@ -443,9 +443,9 @@ def test_publish_wrapper_validates_selected_structured_receipt(tmp_path, receipt
                 "success": True,
                 "jat_git_sha": subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip(),
                 "rcc_executable": "/synthetic/rcc",
-                "rcc_version": "v18.19.12",
+                "rcc_version": "v18.20.0",
                 "hauler_version": "v2.2.0-dev.5",
-                "rcc_source": {**RCC_SOURCE, "asset": "rcc-linux64", "sha256": "0a13e78201a71c1bbc19a2ee8ccc86dd60a67ec4ffa8cd3a9a8f254d148849ee"},
+                "rcc_source": {**RCC_SOURCE, "asset": "rcc-linux64", "sha256": "b771816ae1f051528867ea4f9ee4fbdc1f47220203b79f083e7b7dc2e22fb72b"},
                 "platform": "linux_amd64",
                 "artifact_digest": "sha256:" + "a" * 64,
                 "specification_digest": "sha256:" + "b" * 64,
@@ -624,8 +624,8 @@ def test_publish_wrapper_accepts_windows_archive_and_keeps_platform_tag(tmp_path
         "success": True,
         "jat_git_sha": subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip(),
         "rcc_executable": "C:/runner/rcc.exe",
-        "rcc_version": "v18.19.12",
-        "rcc_source": {**RCC_SOURCE, "asset": "rcc-windows64.exe", "sha256": "8502b903fe5d462f1ba3ae9fc85a2774424c8b4137c5cb442a9ffb3b71440bfc"},
+        "rcc_version": "v18.20.0",
+        "rcc_source": {**RCC_SOURCE, "asset": "rcc-windows64.exe", "sha256": "6ea8c679c5e947134e4962e580c9e17d53bbfb92ba31ba6e864954d5900deb90"},
         "hauler_version": "v2.2.0-dev.5",
         "platform": "windows_amd64",
         "artifact_digest": "sha256:" + "e" * 64,
@@ -689,6 +689,6 @@ def test_legacy_files_are_removed_and_new_receipt_schema_is_version_three():
     assert not (root / "docs/hololib-receipt.schema.json").exists()
     schema = json.loads((root / "docs/environment-artifact-receipt.schema.json").read_text())
     assert schema["properties"]["format_version"]["const"] == 3
-    assert schema["properties"]["rcc_version"]["const"] == "v18.19.12"
+    assert schema["properties"]["rcc_version"]["const"] == "v18.20.0"
     assert schema["properties"]["hauler_version"]["const"] == "v2.2.0-dev.5"
     assert "artifact_digest" in schema["required"]

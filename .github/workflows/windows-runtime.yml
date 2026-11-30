@@ -36,7 +36,7 @@ permissions:
 # Dispatch from main with the exact source SHA; candidate runs on pushes never publish.
 env:
   JAT_RELEASE_SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
-  JAT_RELEASE_TAG: v0.1.22-jat-runtime
+  JAT_RELEASE_TAG: v0.1.23-jat-runtime
 
 jobs:
   reject-non-main-release-dispatch:
@@ -106,7 +106,7 @@ jobs:
             throw "RCC did not generate $generated"
           }
           $freeze = Get-Content -Raw -LiteralPath $generated
-          if ($freeze -notmatch "rccPostInstall:" -or $freeze -notmatch "python scripts/install_hauler.py") {
+          if ($freeze -notmatch "dependencies: rcc-provider-plan-v1" -or $freeze -notmatch "provider: rattler" -or $freeze -notmatch "rccPostInstall:" -or $freeze -notmatch "python scripts/install_hauler.py") {
             throw "generated Windows freeze omitted the JAT Hauler post-install contract"
           }
           Copy-Item -LiteralPath $generated -Destination (Join-Path $PWD "environment_windows_amd64_freeze.yaml")
@@ -369,16 +369,21 @@ jobs:
             echo "RCC_VERSION=$rcc_version"
           } >> "$GITHUB_ENV"
 
-      - name: Generate the native Linux ARM64 freeze
-        if: matrix.platform == 'linux_arm64'
+      - name: Generate the native Linux freeze from the provider plan
         run: |
           set -euo pipefail
-          test "$(uname -m)" = aarch64
-          export ROBOCORP_HOME="$RUNNER_TEMP/jat-linux-arm64-initial"
+          export ROBOCORP_HOME="$RUNNER_TEMP/jat-linux-initial"
+          native_freeze="environment_${JAT_PLATFORM}_freeze.yaml"
+          if [[ -f "$native_freeze" ]]; then mv -- "$native_freeze" "$RUNNER_TEMP/tracked-$native_freeze"; fi
           "$RCC_PATH" task run --robot "$PWD/robot.yaml" --task JAT -- --help
-          freeze=output/environment_linux_arm64_freeze.yaml
+          freeze="output/$native_freeze"
+          grep -Fq 'dependencies: rcc-provider-plan-v1' "$freeze"
+          grep -Fq 'provider: rattler' "$freeze"
           grep -Fq 'python scripts/install_hauler.py' "$freeze"
-          cp -- "$freeze" environment_linux_arm64_freeze.yaml
+          if [[ "$JAT_PLATFORM" == linux_amd64 ]]; then
+            cmp -- "$freeze" "$RUNNER_TEMP/tracked-$native_freeze"
+          fi
+          cp -- "$freeze" "$native_freeze"
 
       - name: Prove the Linux freeze is selected
         run: |
@@ -651,10 +656,11 @@ jobs:
               shutil.copy2(archive, release / archive_names[name])
               # Preserve producer receipt bytes and the original archive filename therein.
               shutil.copy2(receipts[0], release / receipt_names[name])
-          linux_freeze = Path("environment_linux_amd64_freeze.yaml")
-          if not linux_freeze.is_file():
-              raise SystemExit("tracked Linux freeze is missing")
-          shutil.copy2(linux_freeze, release / linux_freeze.name)
+          linux_freeze = "environment_linux_amd64_freeze.yaml"
+          linux_freezes = list(inputs["linux"][0].rglob(linux_freeze))
+          if not linux_freezes or any(item.read_bytes() != linux_freezes[0].read_bytes() for item in linux_freezes):
+              raise SystemExit("candidate Linux x64 freezes are missing or differ")
+          shutil.copy2(linux_freezes[0], release / linux_freeze)
           arm_freeze = "environment_linux_arm64_freeze.yaml"
           arm_freezes = list(inputs["linux-arm64"][0].rglob(arm_freeze))
           if not arm_freezes or any(item.read_bytes() != arm_freezes[0].read_bytes() for item in arm_freezes):
@@ -915,4 +921,4 @@ jobs:
     uses: ./.github/workflows/verify-published-runtime.yml
     with:
       source_sha: ${{ inputs.source_sha }}
-      release_tag: v0.1.22-jat-runtime
+      release_tag: v0.1.23-jat-runtime

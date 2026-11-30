@@ -197,27 +197,27 @@ def test_rcc_manifest_pins_current_linux_and_windows_assets_without_future_place
     manifest_text = manifest_path.read_text()
     manifest = json.loads(manifest_text)
     assert manifest["schema_version"] == 1
-    assert manifest["version"] == "v18.19.12"
+    assert manifest["version"] == "v18.20.0"
     assert manifest["source"] == {
         "repository": "https://github.com/joshyorko/rcc",
-        "tag": "v18.19.12",
-        "commit": "22f64b93130ed54c2280f790d6ee5e178c0533f2",
+        "tag": "v18.20.0",
+        "commit": "734a6ed24b603ab1c32ee9246e17f04686216f31",
     }
     assert manifest["platforms"] == {
         "linux_amd64": {
             "asset": "rcc-linux64",
-            "url": "https://github.com/joshyorko/rcc/releases/download/v18.19.12/rcc-linux64",
-            "sha256": "0a13e78201a71c1bbc19a2ee8ccc86dd60a67ec4ffa8cd3a9a8f254d148849ee",
+            "url": "https://github.com/joshyorko/rcc/releases/download/v18.20.0/rcc-linux64",
+            "sha256": "b771816ae1f051528867ea4f9ee4fbdc1f47220203b79f083e7b7dc2e22fb72b",
         },
         "linux_arm64": {
             "asset": "rcc-linuxarm64",
-            "url": "https://github.com/joshyorko/rcc/releases/download/v18.19.12/rcc-linuxarm64",
-            "sha256": "e161f9d750776c376ef19ba15676b166447bc12096d208de2ecbbe51899cb1d2",
+            "url": "https://github.com/joshyorko/rcc/releases/download/v18.20.0/rcc-linuxarm64",
+            "sha256": "e76be5c1aeb6b060da698c08ac4dad1e42abec5eb5593eba6b535c7fabbd8406",
         },
         "windows_amd64": {
             "asset": "rcc-windows64.exe",
-            "url": "https://github.com/joshyorko/rcc/releases/download/v18.19.12/rcc-windows64.exe",
-            "sha256": "8502b903fe5d462f1ba3ae9fc85a2774424c8b4137c5cb442a9ffb3b71440bfc",
+            "url": "https://github.com/joshyorko/rcc/releases/download/v18.20.0/rcc-windows64.exe",
+            "sha256": "6ea8c679c5e947134e4962e580c9e17d53bbfb92ba31ba6e864954d5900deb90",
         },
     }
     for pin in manifest["platforms"].values():
@@ -246,7 +246,7 @@ def test_runtime_release_dispatch_binds_publication_to_exact_current_main_sha():
     assert "source_sha:" in workflow
     assert "Exact current main commit whose JAT runtimes should be qualified and published" in workflow
     assert "JAT_RELEASE_SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}" in workflow
-    assert "JAT_RELEASE_TAG: v0.1.22-jat-runtime" in workflow
+    assert "JAT_RELEASE_TAG: v0.1.23-jat-runtime" in workflow
     assert "reject-non-main-release-dispatch:" in workflow
     assert "if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'" in workflow
     assert 'test "$(git rev-parse HEAD)" = "$SOURCE_SHA"' in workflow

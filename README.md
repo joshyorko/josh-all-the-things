@@ -92,7 +92,7 @@ The Actions workflow builds candidate runtimes on relevant pushes and pull
 requests without publishing them. Publication requires a manual dispatch from
 `main` with the exact current `source_sha`; the workflow checks that both the
 checkout and `origin/main` match that SHA before it publishes. The next runtime
-targets `v0.1.22-jat-runtime` with Linux x86-64, Linux ARM64, and Windows x64
+targets `v0.1.23-jat-runtime` with Linux x86-64, Linux ARM64, and Windows x64
 freeze, archive, receipt, provenance, and checksum assets.
 
 ```bash
