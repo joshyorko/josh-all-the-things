@@ -94,3 +94,18 @@ def test_utf8_bom_windows_receipt_is_accepted(release_pair):
     _, _, receipt, record = release_pair
     receipt.write_text(json.dumps(record), encoding='utf-8-sig')
     assert validate(release_pair)['success'] is True
+
+
+def test_arm64_release_receipt_matches_pinned_platform(release_pair):
+    from scripts.validate_runtime_receipt import validate_receipt
+
+    source, archive, receipt, record = release_pair
+    pin = json.loads((source / 'runtime/rcc.json').read_text())['platforms']['linux_arm64']
+    record['platform'] = 'linux_arm64'
+    record['rcc_source'].update(asset=pin['asset'], sha256=pin['sha256'])
+    receipt.write_text(json.dumps(record))
+    assert validate_receipt(source, archive, receipt, 'a' * 40, 'linux_arm64')['success']
+    record['rcc_source']['asset'] = 'rcc-linux64'
+    receipt.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match='rcc_source'):
+        validate_receipt(source, archive, receipt, 'a' * 40, 'linux_arm64')

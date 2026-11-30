@@ -17,7 +17,7 @@
         "repository": {"const": "https://github.com/joshyorko/rcc"},
         "tag": {"const": "v18.20.0"},
         "commit": {"const": "734a6ed24b603ab1c32ee9246e17f04686216f31"},
-        "asset": {"enum": ["rcc-linux64", "rcc-windows64.exe"]},
+        "asset": {"enum": ["rcc-linux64", "rcc-linuxarm64", "rcc-windows64.exe"]},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
       },
       "additionalProperties": false
