@@ -54,6 +54,14 @@ jq -e --arg hauler_launcher "$hauler_launcher" \
   .verified_acquire.fresh_home == true and .verified_acquire.no_build == true and
   .verified_no_build.fresh_home == true and .verified_no_build.no_build == true and
   .verified_exec.fresh_home == true and
+  .verified_shared_runtime.protocol == 1 and
+  .verified_shared_runtime.python == "3.13.11" and
+  .verified_shared_runtime.boto3 == "1.43.82" and .verified_shared_runtime.zstandard == "0.25.0" and
+  .verified_shared_runtime.age == "1.3.1" and .verified_shared_runtime.restic == "0.19.1" and
+  (.verified_shared_runtime | [.restic_sha256,.reader_sha256,.age_sha256,.age_keygen_sha256] |
+    all(type == "string" and test("^[a-f0-9]{64}$"))) and
+  (if $platform == "windows_amd64" then .verified_shared_runtime.imports_sha256 == null
+    else (.verified_shared_runtime.imports_sha256 | test("^[a-f0-9]{64}$")) end) and
   .verified_warm_reuse.fresh_home == true and .verified_warm_reuse.no_build == true and .verified_warm_reuse.provider_unavailable == true and
   .verified_hauler.fresh_home == true and .verified_hauler.command == ["hauler", "version"] and
   .verified_hauler.launcher == ["python", "-c", $hauler_launcher, $expected_hauler_version] and

@@ -21,7 +21,7 @@ def test_published_verifier_has_no_publication_dependency_or_write_permissions()
         assert forbidden not in workflow
     assert 'needs: validate-release' in workflow
     assert 'JAT_RELEASE_TAG: ${{ inputs.release_tag }}' in workflow
-    assert 'default: v0.1.24-jat-runtime' in workflow
+    assert 'default: v0.1.25-jat-runtime' in workflow
     assert 'JAT_RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}' in workflow
     assert 'JAT_VERIFIER_CODE_SHA: ${{ github.workflow_sha }}' in workflow
     assert 'release["immutable"] is True' in workflow
@@ -45,13 +45,13 @@ def test_publisher_calls_the_same_verifier_instead_of_copying_it():
 def test_windows_exec_keeps_raw_child_stdout_separate_from_validated_receipts():
     workflow = verifier().split('  verify-published-windows:', 1)[1]
     commands = [line for line in workflow.splitlines() if '& $rcc --no-build env exec' in line]
-    assert len(commands) == 7
+    assert len(commands) == 8
     for command in commands:
         options, _ = command.split(' -- ', 1)
         assert '--artifact $artifact' in options
         assert '--inherit-streams --receipt-file' in options
         assert '--json' not in options
-    for name in ('variables', 'hauler', 'haulerPython', 'doctor', 'build', 'restore', 'serve'):
+    for name in ('variables', 'hauler', 'haulerPython', 'shared', 'doctor', 'build', 'restore', 'serve'):
         assert f'Assert-ExecutionReceipt ${name}Receipt' in workflow
     assert '$execution.artifactDigest -cne $artifact' in workflow
     assert '$execution.exitCode -ne 0' in workflow

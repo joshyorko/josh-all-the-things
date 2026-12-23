@@ -2,12 +2,13 @@
 
 ## Current RCC contract
 
-The newest stable Josh fork release checked on 2026-11-11 is
-`joshyorko/rcc` v18.19.12 at
-[`22f64b93130ed54c2280f790d6ee5e178c0533f2`](https://github.com/joshyorko/rcc/tree/22f64b93130ed54c2280f790d6ee5e178c0533f2).
-Its release assets publish Linux amd64 and Windows amd64; their independently verified
+The shared runtime pins `joshyorko/rcc` [v18.20.2](https://github.com/joshyorko/rcc/releases/tag/v18.20.2)
+at [`ba834191c7e408fc37700f675c841e03222cec35`](https://github.com/joshyorko/rcc/tree/ba834191c7e408fc37700f675c841e03222cec35).
+Its release assets cover Linux amd64, Linux arm64 and Windows amd64. The
 SHA-256 digests are pinned in [`runtime/rcc.json`](../runtime/rcc.json).
-The stable release tag resolves to the source commit above.
+Before building, `scripts/verify_rcc_pins.py` checks the tag commit, release
+metadata and pinned index. Each native job checks its download and executes
+the selected binary. A version string alone cannot establish provenance.
 
 RCC owns environment specification, artifact construction/identity, local
 publish/export/acquire, materialization, and `env exec`. The builder retains an
@@ -27,8 +28,9 @@ The receipt contract intentionally advances from format 2 to format 3 because
 current promotion requires exact RCC provenance, the selected Hauler version,
 and warm/unavailable-provider evidence. The publisher rejects v2 receipts and
 emits a v3 receipt media type; RCC Artifact identity and the `.rcca` archive
-format are unchanged. Josh Room's linked consumer issue owns the corresponding
-receipt-validation migration.
+format are unchanged. For v0.1.25, the v3 schema also requires the acquired
+prefix's `verified_shared_runtime` proof. Older releases are verified against
+their own schema and pins.
 
 ## RCC lifecycle options evaluated
 
@@ -71,8 +73,24 @@ Primary comparison sources: official [RCC v21.3.0 release notes](https://sema4.a
 
 Josh Room consumer work is tracked separately in
 [joshyorko/josh-room#83](https://github.com/joshyorko/josh-room/issues/83).
-JAT produces and proves its own runtime archive; Josh Room consumes its
-immutable identity and independently owns its controller Environment Artifact.
+JAT produces one runtime archive per platform. Both clients select that same
+artifact digest. The VSIX supplies Josh Room's controller code, and JAT supplies
+its CLI. Neither application must be released to build the environment.
+
+The only authored runtime recipe is `conda.yaml`. The generated Windows
+input omits Linux-only packages. Run `scripts/sync_runtime.py` with the
+declared RCC environment after changing the hooks or dependency list and
+check the generated files with `--check`. The hook fingerprint binds sources
+outside the recipe to RCC's cache key. Recreate the Linux amd64 freeze from
+the updated recipe, then verify a clean native build before promotion.
+Keep the official Restic CLI distinct from the pinned-source executable
+that adds the scoped reader, inspector and append commands. The checked
+Python import archive contains runtime dependencies only on Linux.
+
+To roll back, restore the previous client and its matching signed-off pins
+as a unit. Verify the previous release with its own source and schema.
+Do not replace release assets, reinterpret an older receipt as shared, or
+mix an old interpreter with a new controller during a save.
 
 ## Carrier publication identity
 

@@ -70,7 +70,7 @@ def test_rejects_malformed_or_mismatched_candidate_before_execution(promotion, c
         promotion.validate_candidate(root, archive, receipt_path, rcc, 'a' * 40)
 
 
-@pytest.mark.parametrize('failed_gate', [None, 'acquire', 'source', 'embedded', 'hauler', 'warm', 'specification', 'blueprint', 'descriptor'])
+@pytest.mark.parametrize('failed_gate', [None, 'acquire', 'source', 'embedded', 'hauler', 'shared', 'verification', 'warm', 'specification', 'blueprint', 'descriptor'])
 def test_v3_receipt_requires_actual_gate_success_and_never_rebuilds(
     promotion, candidate, monkeypatch, tmp_path, failed_gate,
 ):
@@ -88,7 +88,7 @@ def test_v3_receipt_requires_actual_gate_success_and_never_rebuilds(
         assert not kwargs['env'].get('PYTHONPATH')
         assert 'publish' not in argv and 'export' not in argv
         if argv[1:] == ['version']:
-            text = 'v18.20.0\n'
+            text = 'v18.20.2\n'
         elif argv[1:3] == ['env', 'acquire']:
             text = json.dumps({'artifactDigest': receipt['artifact_digest'],
                                'verification': {'valid': failed_gate != 'acquire'}})
@@ -98,7 +98,17 @@ def test_v3_receipt_requires_actual_gate_success_and_never_rebuilds(
         else:
             execution_receipt = Path(argv[argv.index('--receipt-file') + 1])
             label = execution_receipt.stem
+            if label == 'shared':
+                assert argv[-5:-3] == ['python', '-I']
+                assert argv[-3].endswith('verify_shared_runtime.py')
+                Path(argv[-1]).write_text(json.dumps({
+                    'protocol': 1, 'python': '3.13.11', 'age': '1.3.1', 'restic': '0.19.1',
+                    'boto3': '1.43.82', 'zstandard': '0.25.0', 'imports_sha256': '9' * 64,
+                    'age_sha256': '1' * 64, 'age_keygen_sha256': '2' * 64,
+                    'restic_sha256': '3' * 64, 'reader_sha256': '4' * 64,
+                }))
             execution_receipt.write_text(json.dumps({'artifactDigest': receipt['artifact_digest'],
+                                                      'verification': {'valid': failed_gate != 'verification'},
                                                       'exitCode': 1 if failed_gate == label else 0}))
             text = ''
         return subprocess.CompletedProcess(argv, 0, text, '')
@@ -172,7 +182,7 @@ def test_promotion_source_gate_rejects_wrong_embedded_sha(
     monkeypatch.setattr(promotion, 'committed_source_hashes', lambda root: {})
     def run(argv, **kwargs):
         if argv[1:] == ['version']:
-            text = 'v18.20.0'
+            text = 'v18.20.2'
         elif 'acquire' in argv:
             text = json.dumps({'artifactDigest': receipt['artifact_digest'], 'verification': {'valid': True}})
         elif 'vars' in argv:
@@ -190,7 +200,8 @@ def test_promotion_source_gate_rejects_wrong_embedded_sha(
                 code = result.returncode
             else:
                 code = 0
-            result_path.write_text(json.dumps({'artifactDigest': receipt['artifact_digest'], 'exitCode': code}))
+            result_path.write_text(json.dumps({'artifactDigest': receipt['artifact_digest'], 'exitCode': code,
+                                               'verification': {'valid': True}}))
             text = ''
         return subprocess.CompletedProcess(argv, 0, text, '')
     monkeypatch.setattr(promotion, '_run', run)

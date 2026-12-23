@@ -32,6 +32,12 @@ def release_pair(tmp_path):
         'verified_acquire': {'fresh_home': True, 'no_build': True},
         'verified_no_build': {'fresh_home': True, 'no_build': True},
         'verified_exec': {'fresh_home': True},
+        'verified_shared_runtime': {
+            'protocol': 1, 'python': '3.13.11', 'age': '1.3.1', 'restic': '0.19.1',
+            'boto3': '1.43.82', 'zstandard': '0.25.0', 'imports_sha256': '9' * 64,
+            'age_sha256': '1' * 64, 'age_keygen_sha256': '2' * 64,
+            'restic_sha256': '3' * 64, 'reader_sha256': '4' * 64,
+        },
         'verified_warm_reuse': {'fresh_home': True, 'no_build': True, 'provider_unavailable': True},
         'verified_hauler': {'fresh_home': True, 'command': ['hauler', 'version'],
                             'launcher': schema['properties']['verified_hauler']['properties']['launcher']['const'],
@@ -58,6 +64,8 @@ def test_valid_receipt_accepts_renamed_release_asset(release_pair):
     ('jat_git_sha', 'e' * 40), ('platform', 'windows_amd64'),
     ('rcc_source.asset', 'rcc-windows64.exe'), ('rcc_source.sha256', 'e' * 64),
     ('archive.sha256', 'e' * 64), ('archive.size', 999),
+    ('verified_shared_runtime.reader_sha256', 'x' * 64), ('verified_shared_runtime.protocol', 0),
+    ('verified_shared_runtime.imports_sha256', None), ('verified_shared_runtime.age', '1.0.0'),
 ])
 def test_invalid_producer_evidence_is_rejected_before_acquire(release_pair, field, value):
     _, _, receipt, original = release_pair

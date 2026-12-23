@@ -11,16 +11,16 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_RCC = "rcc"
-EXPECTED_RCC_VERSION = "v18.20.0"
+EXPECTED_RCC_VERSION = "v18.20.2"
 RCC_SOURCE = {
     "repository": "https://github.com/joshyorko/rcc",
-    "tag": "v18.20.0",
-    "commit": "734a6ed24b603ab1c32ee9246e17f04686216f31",
+    "tag": "v18.20.2",
+    "commit": "ba834191c7e408fc37700f675c841e03222cec35",
 }
 HAULER_VERSION_COMMAND = (
     "python",
     "-c",
-    "import os, shutil, subprocess, sys; executable = shutil.which('hauler'); "
+    ("import os, shutil, subprocess, sys; executable = shutil.which('hauler'); "
     "prefix = os.environ.get('CONDA_PREFIX'); prefix_root = os.path.realpath(prefix) if prefix else ''; "
     "resolved = os.path.realpath(executable) if executable else ''; "
     "python_resolved = os.path.realpath(sys.executable); "
@@ -29,7 +29,7 @@ HAULER_VERSION_COMMAND = (
     "result = subprocess.run([resolved, 'version'], check=False, capture_output=True, text=True) if inside and python_inside else None; "
     "reported = [line.split(':', 1)[1].strip().removeprefix('v') for line in (result.stdout + '\\n' + result.stderr).splitlines() if line.startswith('GitVersion:')] if result else []; "
     "sys.stdout.write(result.stdout if result else ''); sys.stderr.write(result.stderr if result else ''); "
-    "sys.exit(127 if result is None else result.returncode or (0 if len(sys.argv) == 2 and reported == [sys.argv[1].removeprefix('v')] else 1))",
+    "sys.exit(127 if result is None else result.returncode or (0 if len(sys.argv) == 2 and reported == [sys.argv[1].removeprefix('v')] else 1))"),
 )
 
 
@@ -222,6 +222,17 @@ def main(argv: list[str] | None = None) -> int:
         )
         if warm_execution.get("artifactDigest") != artifact or warm_execution.get("exitCode") != 0:
             raise RuntimeError("warm no-build execution with an unreachable provider failed")
+        report = work / "shared-runtime.json"
+        verified = _json(_run(
+            [args.rcc, "--no-build", "env", "exec", "--artifact", artifact, "--permissive-local",
+             "--json", "--", "python", "-I", str(root / "scripts/verify_shared_runtime.py"),
+             "--output", str(report)],
+            cwd=root, env=verifier_env, timeout=args.timeout,
+        ))
+        if (verified.get("artifactDigest") != artifact or verified.get("exitCode") != 0
+                or verified.get("verification", {}).get("valid") is not True):
+            raise RuntimeError("shared runtime execution did not verify the acquired artifact")
+        shared = json.loads(report.read_bytes())
         if _git_sha(root, producer_env, args.timeout) != jat_sha:
             raise RuntimeError("JAT source checkout changed while building its runtime artifact")
         archive_info = {"filename": output.name, "sha256": _sha256(archive), "size": archive.stat().st_size}
@@ -247,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
                 "provider_unavailable": True,
             },
             "verified_exec": {"fresh_home": True},
+            "verified_shared_runtime": shared,
             "verified_hauler": {
                 "fresh_home": True,
                 "command": ["hauler", "version"],

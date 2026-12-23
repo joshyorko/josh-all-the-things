@@ -14,6 +14,10 @@ on:
       - "robot.yaml"
       - "runtime/rcc.json"
       - "runtime/hauler.json"
+      - "runtime/tools/**"
+      - "scripts/sync_runtime.py"
+      - "scripts/verify_shared_runtime.py"
+      - "scripts/verify_rcc_pins.py"
       - "scripts/install_hauler.py"
       - "scripts/build_environment_artifact.py"
       - "scripts/publish_environment_artifact.sh"
@@ -36,7 +40,7 @@ permissions:
 # Dispatch from main with the exact source SHA; candidate runs on pushes never publish.
 env:
   JAT_RELEASE_SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
-  JAT_RELEASE_TAG: v0.1.24-jat-runtime
+  JAT_RELEASE_TAG: v0.1.25-jat-runtime
 
 jobs:
   reject-non-main-release-dispatch:
@@ -50,7 +54,27 @@ jobs:
           echo "JAT runtime publication must be dispatched from main with an exact source_sha input." >&2
           exit 1
 
+  verify-rcc-pins:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.JAT_RELEASE_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify release, source tag, tested index and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(jq -er '.version | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))' runtime/rcc.json)
+          gh api "repos/joshyorko/rcc/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          gh api "repos/joshyorko/rcc/git/ref/tags/$tag" > "$RUNNER_TEMP/tag.json"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 60 \
+            "https://github.com/joshyorko/rcc/releases/download/$tag/index.json" -o "$RUNNER_TEMP/index.json"
+          python3 scripts/verify_rcc_pins.py "$RUNNER_TEMP"/{release,tag,index}.json
+
   windows-runtime:
+    needs: verify-rcc-pins
     runs-on: windows-latest
     defaults:
       run:
@@ -83,6 +107,8 @@ jobs:
 
       - name: Build JAT from the unfrozen contract and generate Windows freeze
         run: |
+          python scripts/sync_runtime.py --check
+          if ($LASTEXITCODE -ne 0) { throw "shared runtime descriptors are stale" }
           $env:ROBOCORP_HOME = Join-Path $env:RUNNER_TEMP "jat-rcc-producer"
           New-Item -ItemType Directory -Force -Path $env:ROBOCORP_HOME | Out-Null
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue output
@@ -174,7 +200,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $env:RUNNER_TEMP "windows-hauler-python-exec.log"); throw "artifact Python Hauler version proof failed" }
           $pythonExecuted = Get-Content -Raw $pythonExecPath | ConvertFrom-Json
           if ($pythonExecuted.artifactDigest -ne $env:WINDOWS_ARTIFACT -or $pythonExecuted.exitCode -ne 0) { throw "artifact Python Hauler version proof did not validate" }
-          $executed
+          $toolsPath = Join-Path $env:RUNNER_TEMP "windows-shared.json"
+          $proofPath = Join-Path $env:RUNNER_TEMP "windows-shared-exec.json"
+          & $env:RCC_PATH --no-build env exec --artifact $env:WINDOWS_ARTIFACT --permissive-local --inherit-streams --receipt-file $proofPath -- python -I (Join-Path $PWD "scripts/verify_shared_runtime.py") --output $toolsPath
+          if ($LASTEXITCODE -ne 0) { throw "Windows shared tools failed" }
+          $proof = Get-Content -Raw $proofPath | ConvertFrom-Json
+          if ($proof.artifactDigest -cne $env:WINDOWS_ARTIFACT -or $proof.exitCode -ne 0 -or $proof.verification.valid -ne $true) { throw "Windows shared tools proof mismatch" }
 
       - name: Verify bounded installer promotion against real Windows sharing locks
         run: |
@@ -299,6 +330,7 @@ jobs:
             verified_acquire = [ordered]@{ fresh_home = $true; no_build = $true }
             verified_no_build = [ordered]@{ fresh_home = $true; no_build = $true }
             verified_exec = [ordered]@{ fresh_home = $true }
+            verified_shared_runtime = (Get-Content -Raw (Join-Path $env:RUNNER_TEMP "windows-shared.json") | ConvertFrom-Json)
             verified_warm_reuse = [ordered]@{ fresh_home = $true; no_build = $true; provider_unavailable = $true }
             verified_hauler = [ordered]@{
               fresh_home = $true
@@ -329,6 +361,7 @@ jobs:
             ${{ runner.temp }}/windows-serve.*
 
   linux-runtime:
+    needs: verify-rcc-pins
     strategy:
       fail-fast: false
       matrix:
@@ -373,6 +406,7 @@ jobs:
         run: |
           set -euo pipefail
           export ROBOCORP_HOME="$RUNNER_TEMP/jat-linux-initial"
+          python3 scripts/sync_runtime.py --check
           native_freeze="environment_${JAT_PLATFORM}_freeze.yaml"
           if [[ -f "$native_freeze" ]]; then mv -- "$native_freeze" "$RUNNER_TEMP/tracked-$native_freeze"; fi
           "$RCC_PATH" task run --robot "$PWD/robot.yaml" --task JAT -- --help
@@ -653,6 +687,9 @@ jobs:
                   raise SystemExit(f"{name} no-build proof is incomplete")
               if not receipt["verified_hauler"]["resolved_under_conda_prefix"]:
                   raise SystemExit(f"{name} Hauler was not verified inside the acquired runtime")
+              shared = receipt["verified_shared_runtime"]
+              if shared["protocol"] != 1 or shared["age"] != "1.3.1" or shared["restic"] != "0.19.1":
+                  raise SystemExit(f"{name} shared tool verification is incomplete")
               shutil.copy2(archive, release / archive_names[name])
               # Preserve producer receipt bytes and the original archive filename therein.
               shutil.copy2(receipts[0], release / receipt_names[name])
@@ -809,6 +846,7 @@ jobs:
                       "sha256": receipt["archive"]["sha256"],
                       "size": receipt["archive"]["size"],
                   },
+                  "verified_shared_runtime": receipt["verified_shared_runtime"],
                   "ghcr_carrier": carriers[platform],
               }
           provenance = {
@@ -921,4 +959,4 @@ jobs:
     uses: ./.github/workflows/verify-published-runtime.yml
     with:
       source_sha: ${{ inputs.source_sha }}
-      release_tag: v0.1.24-jat-runtime
+      release_tag: v0.1.25-jat-runtime
