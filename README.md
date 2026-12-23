@@ -63,8 +63,13 @@ its RCC-managed runtime; it is not the haul itself.
 
 ## Runtime platforms
 
-The RCC post-install hook installs checksum-pinned Hauler into the active
-environment on Linux x86-64, Linux ARM64 (`aarch64`), and Windows x64.
+JAT builds one shared environment per platform for the CLI and Josh Room.
+Edit `conda.yaml` and run `rcc task script -r robot.yaml -- python scripts/sync_runtime.py`
+to update the hook fingerprint and generated Windows input. Regenerate the
+Linux x86-64 freeze after an input change. Native jobs generate the other
+freezes. The RCC hooks install Hauler, age, Restic and its separate checked
+reader/writer on Linux x86-64, Linux ARM64 (`aarch64`), and Windows x64.
+Ordinary standalone JAT use still requires no RCC installation.
 Linux ARM64 resolves the native dependencies in `conda.yaml` and selects the
 [upstream Linux ARM64 Hauler archive](https://github.com/hauler-dev/hauler/releases/tag/v2.2.0-dev.5).
 
@@ -77,7 +82,7 @@ artifact on a native runner.
 ## Build a verified RCC Environment Artifact
 
 Build the canonical JAT runtime artifact with the checksum-pinned Josh RCC
-v18.19.12 release. The builder uses separate producer and fresh-verifier homes,
+v18.20.2 release. The builder uses separate producer and fresh-verifier homes,
 publishes and exports with RCC's Environment Artifact commands, makes the
 producer unavailable, and proves fresh acquire, no-build resolution, env exec,
 and a second warm execution. Its receipt binds the exact JAT commit and RCC
@@ -92,7 +97,7 @@ The Actions workflow builds candidate runtimes on relevant pushes and pull
 requests without publishing them. Publication requires a manual dispatch from
 `main` with the exact current `source_sha`; the workflow checks that both the
 checkout and `origin/main` match that SHA before it publishes. The next runtime
-targets `v0.1.24-jat-runtime` with Linux x86-64, Linux ARM64, and Windows x64
+targets `v0.1.25-jat-runtime` with Linux x86-64, Linux ARM64, and Windows x64
 freeze, archive, receipt, provenance, and checksum assets.
 
 ```bash
@@ -104,7 +109,9 @@ scripts/build_environment_artifact.sh \
 Both outputs are create-only. The format-version 3 receipt binds RCC's artifact,
 specification, and legacy blueprint identities to the exact JAT commit, RCC
 source/binary checksum, Hauler release, platform, archive SHA-256/size, and
-fresh-acquire/no-build/Hauler/warm-provider proofs. `verified_hauler.command`
+fresh-acquire/no-build/Hauler/warm-provider proofs. `verified_shared_runtime`
+binds the acquired tool hashes, Python dependencies, Restic protocols and
+Linux checked-import archive. `verified_hauler.command`
 remains the logical `hauler version` operation; `verified_hauler.launcher`
 records the Python boundary used to prove it without a host Hauler. The publisher
 rejects v2 receipts and emits the v3 receipt media type; the `.rcca` identity

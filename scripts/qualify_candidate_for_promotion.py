@@ -118,7 +118,8 @@ def qualify(root, archive, candidate_path, rcc, output, timeout=1800):
             run(['--no-build', 'env', 'exec', '--artifact', artifact, '--permissive-local',
                  *extra, '--inherit-streams', '--receipt-file', str(receipt), '--', *command])
             result = json.loads(receipt.read_text())
-            if result.get('artifactDigest') != artifact or result.get('exitCode') != 0:
+            if (result.get('artifactDigest') != artifact or result.get('exitCode') != 0
+                    or result.get('verification', {}).get('valid') is not True):
                 raise ValueError(f'{label} did not execute the exact candidate successfully')
         expected_files = committed_source_hashes(root)
         expected = work / 'expected-source.json'
@@ -139,6 +140,9 @@ def qualify(root, archive, candidate_path, rcc, output, timeout=1800):
         hauler_version = _hauler_version(root)
         hauler_launcher = [*HAULER_VERSION_COMMAND, hauler_version]
         execute('hauler', hauler_launcher)
+        shared = work / 'shared-runtime.json'
+        execute('shared', ['python', '-I', str(root / 'scripts/verify_shared_runtime.py'),
+                           '--output', str(shared)])
         execute('warm', ['python', '-c', "print('jat-warm-reuse-proof')"], [
             '--provider', 'http://127.0.0.1:1', '--trust-carrier',
             str(Path(environment['ROBOCORP_HOME']) / 'artifacts/v1/content/trust'),
@@ -155,6 +159,7 @@ def qualify(root, archive, candidate_path, rcc, output, timeout=1800):
             'verified_acquire': {'fresh_home': True, 'no_build': True},
             'verified_no_build': {'fresh_home': True, 'no_build': True},
             'verified_exec': {'fresh_home': True},
+            'verified_shared_runtime': json.loads(shared.read_bytes()),
             'verified_warm_reuse': {'fresh_home': True, 'no_build': True, 'provider_unavailable': True},
             'verified_hauler': {'fresh_home': True, 'command': ['hauler', 'version'],
                                 'launcher': hauler_launcher,

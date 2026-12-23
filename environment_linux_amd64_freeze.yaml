@@ -9,7 +9,7 @@ rcc:
     packages:
     - python=3.13.11
     - coreutils=9.12
-    - curl=8.23.0
+    - curl=8.24.0
     - pip=25.0.1
     - tar=1.35
     - zstd=1.6.0
@@ -19,9 +19,9 @@ rcc:
     - ca-certificates=2026.11.20
     - icu=79.1
     - keyutils=1.6.3
-    - krb5=1.22.2
+    - krb5=1.22.5
     - ld_impl_linux-64=2.46.1
-    - libcurl=8.23.0
+    - libcurl=8.24.0
     - libedit=3.1.20260512
     - libev=4.33
     - libexpat=2.11.0
@@ -29,11 +29,11 @@ rcc:
     - libgcc=16.2.0
     - libgomp=16.2.0
     - libiconv=1.18
-    - liblzma=5.8.3
+    - liblzma=5.8.5
     - libmpdec=4.0.0
-    - libnghttp2=1.71.0
-    - libpsl=0.23.1
-    - libsqlite=3.54.1
+    - libnghttp2=1.72.0
+    - libpsl=0.23.3
+    - libsqlite=3.55.0
     - libssh2=1.11.1
     - libstdcxx=16.2.0
     - libuuid=2.42.4
@@ -52,11 +52,20 @@ rcc:
     - robocorp-truststore==0.9.1
     - pydantic==2.12.5
     - psutil==7.2.2
+    - boto3==1.43.82
+    - zstandard==0.25.0
     - annotated-types==0.8.0
+    - botocore==1.43.127
     - docstring_parser_fork==0.0.5
+    - jmespath==1.1.0
     - packaging==24.2
     - pydantic_core==2.41.5
+    - python-dateutil==2.9.0.post0
+    - s3transfer==0.19.5
+    - six==1.17.0
     - typing-inspection==0.4.5
     - typing_extensions==4.16.0
+    - urllib3==2.8.1
 rccPostInstall:
 - python scripts/install_hauler.py --expected-version v2.2.0-dev.5
+- python runtime/tools/install.py 162b120e788fcc4a20586d96d75e8a5c65504ee1cbc1c408c68191b70a818df6

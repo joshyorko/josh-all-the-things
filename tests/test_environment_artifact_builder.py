@@ -10,7 +10,22 @@ from pathlib import Path
 import pytest
 from jsonschema import validate
 
-from scripts.build_environment_artifact import HAULER_VERSION_COMMAND, RCC_SOURCE, _platform_name, _rcc_identity, _stage_copy, build_parser, main
+from scripts.build_environment_artifact import (
+    HAULER_VERSION_COMMAND,
+    RCC_SOURCE,
+    _platform_name,
+    _rcc_identity,
+    _stage_copy,
+    build_parser,
+    main,
+)
+
+SHARED = {
+    "protocol": 1, "python": "3.13.11", "age": "1.3.1", "restic": "0.19.1",
+    "boto3": "1.43.82", "zstandard": "0.25.0", "imports_sha256": "9" * 64, "verified_writer": "room-append-v1",
+    "age_sha256": "1" * 64, "age_keygen_sha256": "2" * 64,
+    "restic_sha256": "3" * 64, "reader_sha256": "4" * 64,
+}
 
 
 HAULER_VERSION_CHECK = (
@@ -52,9 +67,12 @@ def write_fake_rcc(path: Path, log: Path) -> None:
         "    exit_code = 127 if command == ['hauler', 'version'] else 0\n"
         "    if os.environ.get('JAT_FAKE_RCC_RUN_HAULER_PROOF') and command[:2] == ['python', '-c'] and \"shutil.which('hauler')\" in command[2]:\n"
         "        exit_code = subprocess.run(command, check=False, capture_output=True).returncode\n"
-        "    print(json.dumps({'artifactDigest': 'sha256:' + 'a' * 64, 'exitCode': exit_code}))\n"
+        "    if '--output' in command:\n"
+        f"        pathlib.Path(command[-1]).write_text(json.dumps({SHARED!r}))\n"
+        "        if os.environ.get('JAT_FAKE_SHARED_FAILURE'): exit_code = 1\n"
+        "    print(json.dumps({'artifactDigest': 'sha256:' + 'a' * 64, 'exitCode': exit_code, 'verification': {'valid': True}}))\n"
         "elif args == ['version']:\n"
-        "    print(os.environ.get('JAT_FAKE_RCC_VERSION', 'v18.20.0'))\n"
+        "    print(os.environ.get('JAT_FAKE_RCC_VERSION', 'v18.20.2'))\n"
     )
     path.chmod(0o755)
 
@@ -122,6 +140,9 @@ def test_build_uses_official_publish_export_acquire_and_exec_flow(tmp_path, monk
         "v2.2.0-dev.5",
     ]
     assert calls[7][:3] == ["--no-build", "env", "exec"]
+    assert calls[8][:3] == ["--no-build", "env", "exec"]
+    assert calls[8][-5:-3] == ["python", "-I"]
+    assert calls[8][-3].endswith("verify_shared_runtime.py")
 
     result = json.loads(receipt.read_text())
     validate(instance=result, schema=json.loads((Path(__file__).parents[1] / "docs/environment-artifact-receipt.schema.json").read_text()))
@@ -137,7 +158,7 @@ def test_build_uses_official_publish_export_acquire_and_exec_flow(tmp_path, monk
         "jat_git_sha": "d" * 40,
         "legacy_blueprint_key": "c" * 16,
         "platform": result["platform"],
-        "rcc_version": "v18.20.0",
+        "rcc_version": "v18.20.2",
         "hauler_version": "v2.2.0-dev.5",
         "rcc_source": {**RCC_SOURCE, "asset": "rcc-linux64", "sha256": "0" * 64},
         "specification_digest": "sha256:" + "b" * 64,
@@ -146,6 +167,7 @@ def test_build_uses_official_publish_export_acquire_and_exec_flow(tmp_path, monk
         "rcc_executable": str(rcc),
         "verified_acquire": {"fresh_home": True, "no_build": True},
         "verified_exec": {"fresh_home": True},
+        "verified_shared_runtime": SHARED,
         "verified_hauler": {
             "fresh_home": True,
             "command": ["hauler", "version"],
@@ -156,6 +178,22 @@ def test_build_uses_official_publish_export_acquire_and_exec_flow(tmp_path, monk
         "verified_no_build": {"fresh_home": True, "no_build": True},
         "verified_warm_reuse": {"fresh_home": True, "no_build": True, "provider_unavailable": True},
     }
+
+
+def test_failed_shared_tool_proof_blocks_both_outputs(tmp_path, monkeypatch):
+    robot = tmp_path / "robot.yaml"
+    robot.write_text("tasks: {}\n")
+    rcc = tmp_path / "rcc"
+    write_fake_rcc(rcc, tmp_path / "rcc.log")
+    monkeypatch.setenv("JAT_FAKE_SHARED_FAILURE", "1")
+    monkeypatch.setattr("scripts.build_environment_artifact._rcc_identity", lambda root, executable: RCC_SOURCE)
+    monkeypatch.setattr("scripts.build_environment_artifact._hauler_version", lambda root: "v2.2.0-dev.5")
+    monkeypatch.setattr("scripts.build_environment_artifact._git_sha", lambda root, env, timeout: "d" * 40)
+    output = tmp_path / "runtime.rcca"
+    receipt = tmp_path / "runtime.json"
+    with pytest.raises(RuntimeError, match="shared runtime execution"):
+        main(["--robot", str(robot), "--rcc", str(rcc), "--output", str(output), "--receipt", str(receipt)])
+    assert not output.exists() and not receipt.exists()
 
 
 def test_hauler_proof_rejects_host_python_even_when_hauler_is_under_prefix(tmp_path):
@@ -371,7 +409,7 @@ def test_builder_rejects_unsupported_rcc_before_publish(tmp_path, monkeypatch):
     write_fake_rcc(rcc, log)
     monkeypatch.setenv("JAT_FAKE_RCC_VERSION", "v18.19.2")
 
-    with pytest.raises(RuntimeError, match="v18.20.0"):
+    with pytest.raises(RuntimeError, match="v18.20.2"):
         main([
             "--robot",
             str(robot),
@@ -443,9 +481,9 @@ def test_publish_wrapper_validates_selected_structured_receipt(tmp_path, receipt
                 "success": True,
                 "jat_git_sha": subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip(),
                 "rcc_executable": "/synthetic/rcc",
-                "rcc_version": "v18.20.0",
+                "rcc_version": "v18.20.2",
                 "hauler_version": "v2.2.0-dev.5",
-                "rcc_source": {**RCC_SOURCE, "asset": "rcc-linux64", "sha256": "b771816ae1f051528867ea4f9ee4fbdc1f47220203b79f083e7b7dc2e22fb72b"},
+                "rcc_source": {**RCC_SOURCE, "asset": "rcc-linux64", "sha256": "93d9d5db8a389b3bf98038c532d2445bffe3c283cd7b3ef6b9483574d964c72d"},
                 "platform": "linux_amd64",
                 "artifact_digest": "sha256:" + "a" * 64,
                 "specification_digest": "sha256:" + "b" * 64,
@@ -459,6 +497,7 @@ def test_publish_wrapper_validates_selected_structured_receipt(tmp_path, receipt
                 "verified_no_build": {"fresh_home": True, "no_build": True},
                 "verified_warm_reuse": {"fresh_home": True, "no_build": True, "provider_unavailable": True},
                 "verified_exec": {"fresh_home": True},
+                "verified_shared_runtime": SHARED,
                 "verified_hauler": {
                     "fresh_home": True,
                     "command": ["hauler", "version"],
@@ -538,10 +577,10 @@ def test_publish_wrapper_validates_selected_structured_receipt(tmp_path, receipt
     weak["verified_hauler"]["launcher"] = [
         "python",
         "-c",
-        "import os, shutil, subprocess, sys; executable = shutil.which('hauler'); "
+        ("import os, shutil, subprocess, sys; executable = shutil.which('hauler'); "
         "prefix = os.environ.get('CONDA_PREFIX'); resolved = os.path.realpath(executable) if executable else ''; "
         "inside = bool(prefix and resolved.startswith(os.path.realpath(prefix) + os.sep)); "
-        "sys.exit(127 if not inside else subprocess.run([resolved, 'version'], check=False).returncode)",
+        "sys.exit(127 if not inside else subprocess.run([resolved, 'version'], check=False).returncode)"),
     ]
     receipt.write_text(json.dumps(weak) + "\n")
     oras_log.unlink(missing_ok=True)
@@ -624,8 +663,8 @@ def test_publish_wrapper_accepts_windows_archive_and_keeps_platform_tag(tmp_path
         "success": True,
         "jat_git_sha": subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip(),
         "rcc_executable": "C:/runner/rcc.exe",
-        "rcc_version": "v18.20.0",
-        "rcc_source": {**RCC_SOURCE, "asset": "rcc-windows64.exe", "sha256": "6ea8c679c5e947134e4962e580c9e17d53bbfb92ba31ba6e864954d5900deb90"},
+        "rcc_version": "v18.20.2",
+        "rcc_source": {**RCC_SOURCE, "asset": "rcc-windows64.exe", "sha256": "4466be82bc2b3cab8f8dcafc3f0340dd4a67f7376d8075188c299352d5ede047"},
         "hauler_version": "v2.2.0-dev.5",
         "platform": "windows_amd64",
         "artifact_digest": "sha256:" + "e" * 64,
@@ -635,6 +674,7 @@ def test_publish_wrapper_accepts_windows_archive_and_keeps_platform_tag(tmp_path
         "verified_acquire": {"fresh_home": True, "no_build": True},
         "verified_no_build": {"fresh_home": True, "no_build": True},
         "verified_exec": {"fresh_home": True},
+        "verified_shared_runtime": {**SHARED, "imports_sha256": None, "verified_writer": "restic-backup"},
         "verified_warm_reuse": {"fresh_home": True, "no_build": True, "provider_unavailable": True},
         "verified_hauler": {
             "fresh_home": True,
@@ -689,6 +729,6 @@ def test_legacy_files_are_removed_and_new_receipt_schema_is_version_three():
     assert not (root / "docs/hololib-receipt.schema.json").exists()
     schema = json.loads((root / "docs/environment-artifact-receipt.schema.json").read_text())
     assert schema["properties"]["format_version"]["const"] == 3
-    assert schema["properties"]["rcc_version"]["const"] == "v18.20.0"
+    assert schema["properties"]["rcc_version"]["const"] == "v18.20.2"
     assert schema["properties"]["hauler_version"]["const"] == "v2.2.0-dev.5"
     assert "artifact_digest" in schema["required"]
