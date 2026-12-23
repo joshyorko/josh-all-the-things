@@ -810,15 +810,7 @@ class JATService:
                     raise ValueError(
                         f"haul does not contain reference {reference!r}; known references: {known}"
                     )
-                # Hauler matches extract references by substring, so
-                # hauler/foo.txt:latest also matches myhauler/foo.txt:latest.
-                # Reject ambiguous names to preserve exact-reference semantics.
-                substring_matches = sorted(candidate for candidate in references if reference in candidate)
-                if len(substring_matches) > 1:
-                    raise ValueError(
-                        f"reference {reference!r} is ambiguous under Hauler's substring matching; "
-                        f"matching references: {', '.join(substring_matches)}"
-                    )
+                _require_exact_extraction(inventory, reference)
                 extracted = stage.path / "extracted"
                 extracted.mkdir()
                 self.hauler.extract(reference, store, temp, extracted)
@@ -1210,6 +1202,17 @@ def _inventory_references(inventory: list[dict]) -> set[str]:
     return {item["Reference"] for item in inventory}
 
 
+def _require_exact_extraction(inventory: list[dict], reference: str) -> None:
+    # Image variants share a name across platforms. A JAT anchor, however,
+    # must identify one file before invoking Hauler's substring selector.
+    matches = sorted(item["Reference"] for item in inventory if reference in item["Reference"])
+    if set(matches) != {reference} or (_is_reserved_jat_reference(reference) and len(matches) != 1):
+        raise ValueError(
+            f"reference {reference!r} is ambiguous under Hauler's substring matching; "
+            f"matching references: {', '.join(matches)}"
+        )
+
+
 def _inventory_is_files_only(inventory: list[dict]) -> bool:
     return bool(inventory) and all(str(item.get("Type", "")).lower() == "file" for item in inventory)
 
@@ -1249,6 +1252,9 @@ def _validate_inventory(inventory: list[dict], expect_brew: bool, expect_rcc: bo
         raise ValueError("validated Hauler store contains a Homebrew recovery artifact but none was requested")
     if not expect_rcc and RCC_REFERENCE in references:
         raise ValueError("validated Hauler store contains an RCC environment artifact but none was requested")
+    for anchor in (WORKSPACE_REFERENCE, BREW_REFERENCE, RCC_REFERENCE, RCC_METADATA_REFERENCE):
+        if anchor in references:
+            _require_exact_extraction(inventory, anchor)
 
 
 def _is_reserved_jat_reference(reference: str) -> bool:

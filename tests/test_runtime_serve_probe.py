@@ -1,9 +1,34 @@
+import json
+import os
+import shutil
 import socket
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from scripts import verify_jat_serve
+
+
+@pytest.mark.skipif(not os.environ.get("CONDA_PREFIX") or not shutil.which("hauler"),
+                    reason="requires the acquired Hauler executable")
+def test_registry_upload_and_readback_rejects_wrong_payload(tmp_path):
+    payload = tmp_path / "payload file.txt"
+    payload.write_bytes(b"synthetic registry probe\n")
+    store = tmp_path / "store"
+    subprocess.run(["hauler", "--store", str(store), "store", "add", "file",
+                    payload.name, "--name", "probe.txt"], cwd=tmp_path, check=True, timeout=30)
+    command = [sys.executable, "scripts/verify_hauler_registry.py", str(store), str(payload)]
+    passed = subprocess.run(command, capture_output=True, check=True, timeout=90)
+    result = json.loads(passed.stdout)
+    assert result["registry"] == "loopback"
+    assert result["verified_manifest"] == json.loads((store / "index.json").read_bytes())["manifests"][0]["digest"]
+
+    payload.write_bytes(b"unexpected file\n")
+    rejected = subprocess.run(command, capture_output=True, check=False, timeout=90)
+    assert rejected.returncode != 0
+    assert b"Registry returned a different file" in rejected.stderr
 
 
 def test_serve_probe_downloads_content_and_stops_owned_child(tmp_path, monkeypatch):

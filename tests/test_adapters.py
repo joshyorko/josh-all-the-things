@@ -415,6 +415,7 @@ def test_hauler_adapter_owns_exact_argv(tmp_path):
     adapter.info(store, temp)
     runner.responses.append(result(stdout="[]"))
     adapter.inventory(store, temp)
+    runner.responses.append(result(stdout="  -f, --force[=true|false]   Extract without confirmation"))
     adapter.extract("hauler/workspace:latest", store, temp, output)
     adapter.serve(store, temp, tmp_path / "registry", tmp_path / "registry.yaml")
 
@@ -434,17 +435,20 @@ def test_hauler_adapter_owns_exact_argv(tmp_path):
             "--output",
             "json",
         ],
+        ["/tools/hauler", "store", "extract", "--help"],
         [
             "/tools/hauler",
             "store",
             "extract",
-            "hauler/workspace:latest",
+            "--force",
             "--store",
             str(store),
             "--tempdir",
             str(temp),
             "--output",
             str(output),
+            "--",
+            "hauler/workspace:latest",
         ],
         [
             "/tools/hauler",
@@ -462,6 +466,17 @@ def test_hauler_adapter_owns_exact_argv(tmp_path):
         ],
     ]
     assert runner.calls[-1][2] is True
+
+
+def test_standalone_hauler_without_confirmation_flag_probes_only_once(tmp_path):
+    runner = RecordingRunner([result(stdout="extract --output string")])
+    adapter = HaulerAdapter(runner)
+    for name in ("one", "two"):
+        adapter.extract(name, tmp_path / "store", tmp_path / "temp", tmp_path / name)
+    probe, first, second = [call[0] for call in runner.calls]
+    assert probe == ["hauler", "store", "extract", "--help"]
+    assert all("--force" not in cmd for cmd in (first, second))
+    assert first[-2:] == ["--", "one"] and second[-2:] == ["--", "two"]
 
 
 def test_hauler_serve_debug_level_is_forwarded_without_shell_framing(tmp_path, monkeypatch):

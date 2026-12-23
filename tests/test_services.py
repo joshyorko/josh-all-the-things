@@ -1628,6 +1628,31 @@ def test_build_chunked_rejects_leading_dot_output_names_before_capture(tmp_path)
     assert ("save", "1MB", False) not in hauler.calls
 
 
+def test_build_rejects_shadowed_workspace_before_publication(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    output = tmp_path / "haul.tar.zst"
+    hauler = CapsuleHauler([*WORKSPACE_ONLY_INVENTORY, {"Reference": "other/" + WORKSPACE_REFERENCE, "Type": "file"}])
+    result = capsule_service(tmp_path, hauler).build(BuildRequest(folder=source, output=output))
+    assert not result.success and "ambiguous" in result.diagnostics
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("extra", ["other/" + WORKSPACE_REFERENCE, WORKSPACE_REFERENCE])
+def test_restore_rejects_ambiguous_anchors_before_extraction(tmp_path, extra):
+    haul = tmp_path / "haul.tar.zst"
+    haul.write_bytes(b"haul")
+    hauler = CapsuleHauler([
+        {"Reference": WORKSPACE_REFERENCE, "Type": "file", "Digest": "sha256:" + "a" * 64},
+        {"Reference": extra, "Type": "file", "Digest": "sha256:" + "b" * 64},
+    ])
+    destination = tmp_path / "restored"
+    result = capsule_service(tmp_path, hauler).restore(RestoreRequest(haul=haul, destination=destination))
+    assert not result.success and "ambiguous" in result.diagnostics
+    assert not any(call[0] == "extract" for call in hauler.calls)
+    assert not destination.exists()
+
+
 def test_extract_rejects_ambiguous_substring_references_before_hauler_runs(tmp_path):
     haul = tmp_path / "haul.tar.zst"
     haul.write_bytes(b"haul")
