@@ -21,7 +21,7 @@ def test_published_verifier_has_no_publication_dependency_or_write_permissions()
         assert forbidden not in workflow
     assert 'needs: validate-release' in workflow
     assert 'JAT_RELEASE_TAG: ${{ inputs.release_tag }}' in workflow
-    assert 'default: v0.1.25-jat-runtime' in workflow
+    assert 'default: v0.1.26-jat-runtime' in workflow
     assert 'JAT_RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}' in workflow
     assert 'JAT_VERIFIER_CODE_SHA: ${{ github.workflow_sha }}' in workflow
     assert 'release["immutable"] is True' in workflow
@@ -58,7 +58,7 @@ def test_release_draft_cannot_reuse_a_prefix_or_same_name_stale_asset(tmp_path, 
     body = workflow.split('python3 - "$RUNNER_TEMP/release.json" "$JAT_RELEASE_SOURCE_SHA" "$JAT_RELEASE_TAG" <<\'PY\'\n')[1]
     gate = textwrap.dedent(body.split("\n          PY\n", 1)[0])
     sha = "a" * 40
-    tag = "v0.1.25-jat-runtime"
+    tag = "v0.1.26-jat-runtime"
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", ["-", "release.json", sha, tag])
     directory = Path("dist/release-assets")

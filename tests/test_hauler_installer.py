@@ -89,24 +89,24 @@ def test_canonical_manifest_contains_official_linux_and_windows_pins():
     assert manifest == {
         "schema_version": 1,
         "hauler": {
-            "version": "v2.2.0-dev.5",
+            "version": "v2.2.0",
             "platforms": {
                 "linux-amd64": {
-                    "asset": "hauler_2.2.0-dev.5_linux_amd64.tar.gz",
-                    "url": "https://github.com/hauler-dev/hauler/releases/download/v2.2.0-dev.5/hauler_2.2.0-dev.5_linux_amd64.tar.gz",
-                    "sha256": "cfdf0472144b9a3110e9f51cbd233cd2f9ff833436170a76d201311e31548211",
+                    "asset": "hauler_2.2.0_linux_amd64.tar.gz",
+                    "url": "https://github.com/hauler-dev/hauler/releases/download/v2.2.0/hauler_2.2.0_linux_amd64.tar.gz",
+                    "sha256": "096fad45ef2de66265b066e9a67afc93345b4c9e86c43976ce70db0d6e1e5ba3",
                     "executable": "hauler",
                 },
                 "linux-arm64": {
-                    "asset": "hauler_2.2.0-dev.5_linux_arm64.tar.gz",
-                    "url": "https://github.com/hauler-dev/hauler/releases/download/v2.2.0-dev.5/hauler_2.2.0-dev.5_linux_arm64.tar.gz",
-                    "sha256": "a0efc0d623877076301ea8237cfcdb3099f128cc57a4ad51f0f572d182753b73",
+                    "asset": "hauler_2.2.0_linux_arm64.tar.gz",
+                    "url": "https://github.com/hauler-dev/hauler/releases/download/v2.2.0/hauler_2.2.0_linux_arm64.tar.gz",
+                    "sha256": "3e60a52b138ff9a22a306464af6a04c379bcd6ffd30d98062da1ce5bdc54bf02",
                     "executable": "hauler",
                 },
                 "windows-amd64": {
-                    "asset": "hauler_2.2.0-dev.5_windows_amd64.tar.gz",
-                    "url": "https://github.com/hauler-dev/hauler/releases/download/v2.2.0-dev.5/hauler_2.2.0-dev.5_windows_amd64.tar.gz",
-                    "sha256": "bc531093feee25a22c054557df22b7a4ec9f54f69dd817b0fff97da3e0a3d828",
+                    "asset": "hauler_2.2.0_windows_amd64.tar.gz",
+                    "url": "https://github.com/hauler-dev/hauler/releases/download/v2.2.0/hauler_2.2.0_windows_amd64.tar.gz",
+                    "sha256": "00b5b1a6c83626f569cf85d1274ed0411ef07ef352bbc5a0022f2097bb421e2f",
                     "executable": "hauler.exe",
                 },
             },

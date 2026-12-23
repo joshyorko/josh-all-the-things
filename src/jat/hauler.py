@@ -30,6 +30,7 @@ class HaulerAdapter:
         self.windows = (platform_name or sys.platform) in {"win32", "windows"}
         self.progress = progress
         self.store_id: str | None = None
+        self._extract_force: bool | None = None
 
     def _child_env(self) -> dict[str, str]:
         return hauler_subprocess_environment()
@@ -211,9 +212,16 @@ class HaulerAdapter:
         return self._run(arguments, stream=True)
 
     def extract(self, reference: str, store: Path, temp: Path, output: Path):
-        return self._run(
-            ["store", "extract", reference, "--store", str(store), "--tempdir", str(temp), "--output", str(output)]
-        )
+        # Hauler 2.2.0 prompts even for one exact match. Older standalone
+        # binaries lack this option. Probe without ever retrying extraction.
+        if self._extract_force is None:
+            help_text = self._run(["store", "extract", "--help"]).stdout
+            self._extract_force = "--force" in help_text
+        arguments = ["store", "extract"]
+        if self._extract_force:
+            arguments.append("--force")
+        arguments.extend(["--store", str(store), "--tempdir", str(temp), "--output", str(output), "--", reference])
+        return self._run(arguments)
 
     def serve(self, store: Path, temp: Path, directory: Path, config: Path, port: int | None = None):
         arguments = [

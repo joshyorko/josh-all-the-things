@@ -9,7 +9,7 @@ payload that gives RCC-aware consumers exact environment reconstruction — it i
 not the definition of a JAT.
 
 JAT runs as an RCC robot, from a self-contained RCC bundle, or through the
-standalone Python `jat` command. Hauler (pinned prerelease: v2.2.0-dev.5) owns the OCI content,
+standalone Python `jat` command. Hauler v2.2.0 owns the OCI content,
 store, transfer, and serving mechanics; JAT gives the capsule a small, safe,
 human-friendly contract.
 
@@ -71,7 +71,7 @@ freezes. The RCC hooks install Hauler, age, Restic and its separate checked
 reader/writer on Linux x86-64, Linux ARM64 (`aarch64`), and Windows x64.
 Ordinary standalone JAT use still requires no RCC installation.
 Linux ARM64 resolves the native dependencies in `conda.yaml` and selects the
-[upstream Linux ARM64 Hauler archive](https://github.com/hauler-dev/hauler/releases/tag/v2.2.0-dev.5).
+[upstream Linux ARM64 Hauler archive](https://github.com/hauler-dev/hauler/releases/tag/v2.2.0).
 
 The checksum-pinned RCC runtime and filtered candidate builders select native
 RCC binaries for all three platforms. The hosted ARM64 lane generates a native
@@ -97,7 +97,7 @@ The Actions workflow builds candidate runtimes on relevant pushes and pull
 requests without publishing them. Publication requires a manual dispatch from
 `main` with the exact current `source_sha`; the workflow checks that both the
 checkout and `origin/main` match that SHA before it publishes. The next runtime
-targets `v0.1.25-jat-runtime` with Linux x86-64, Linux ARM64, and Windows x64
+targets `v0.1.26-jat-runtime` with Linux x86-64, Linux ARM64, and Windows x64
 freeze, archive, receipt, provenance, and checksum assets.
 
 ```bash
@@ -386,7 +386,7 @@ JAT flags cover common use; users and agents who need rich Hauler behavior
 express it in Hauler's own manifest model instead of a parallel JAT DSL.
 
 JAT commonly composes `Files`, `Images`, and `Charts` manifests. The pinned
-Hauler v2.2.0-dev.5 also supports additional native content kinds. Remote
+Hauler v2.2.0 also supports additional native content kinds. Remote
 manifests must use remote payload URLs; JAT does not enable Hauler's
 `--trust-remote-manifests` escape hatch. (Hauler also has a separate product/collection
 acquisition path via `store sync --products`; that is a different mechanism and

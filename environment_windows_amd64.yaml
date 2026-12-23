@@ -24,5 +24,5 @@ rcc:
         - zstandard==0.25.0
 
 rccPostInstall:
-  - python scripts/install_hauler.py --expected-version v2.2.0-dev.5
-  - python runtime/tools/install.py 162b120e788fcc4a20586d96d75e8a5c65504ee1cbc1c408c68191b70a818df6
+  - python scripts/install_hauler.py --expected-version v2.2.0
+  - python runtime/tools/install.py baec40391636851e0508a356a2943c8e2e87ee0bf2b040c3958b6f4ac4772192
