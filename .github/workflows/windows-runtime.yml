@@ -714,6 +714,17 @@ jobs:
           PY
           (cd dist/release-assets && sha256sum environment_*_freeze.yaml jat-runtime-*.json jat-runtime-*.rcca | sort -k2 > SHA256SUMS)
 
+      - name: Validate each complete producer contract before any carrier publication
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/jat-receipt-tools" -r scripts/runtime-verifier-requirements.txt
+          for lane in linux-amd64 linux-arm64 windows-amd64; do
+            PYTHONPATH="$RUNNER_TEMP/jat-receipt-tools" python3 scripts/validate_runtime_receipt.py \
+              --source-root "$PWD" --source-sha "$JAT_RELEASE_SOURCE_SHA" --platform "${lane//-/_}" \
+              --archive "dist/release-assets/jat-runtime-$lane.rcca" \
+              --receipt "dist/release-assets/jat-runtime-$lane.json"
+          done
+
       - name: Upload staged release inputs
         uses: actions/upload-artifact@v4
         with:

@@ -40,6 +40,11 @@ def test_publisher_calls_the_same_verifier_instead_of_copying_it():
     assert 'needs: publish-jat-runtime' in workflow
     assert 'verify-published-windows:' not in workflow
     assert 'verify-published-linux:' not in workflow
+    assert workflow.index('python3 scripts/validate_runtime_receipt.py') < workflow.index('Upload staged release inputs')
+    assert 'for lane in linux-amd64 linux-arm64 windows-amd64' in workflow
+    for platform in ("Linux", "Windows"):
+        download = verifier().split(f"Download the published {platform} archive and receipt")[1].split("      - name:", 1)[0]
+        assert "--proto-redir '=https'" in download and "GH_TOKEN" not in download
 
 
 def test_release_draft_cannot_reuse_a_prefix_or_same_name_stale_asset(tmp_path, monkeypatch):

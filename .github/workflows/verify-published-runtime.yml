@@ -156,15 +156,15 @@ jobs:
           persist-credentials: false
 
       - name: Download the published Linux archive and receipt
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jat-runtime-linux"
-          gh release download "$JAT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern "jat-runtime-linux-$JAT_ARCH.rcca" \
-            --pattern "jat-runtime-linux-$JAT_ARCH.json" \
-            --dir "$RUNNER_TEMP/jat-runtime-linux"
+          for extension in rcca json; do
+            asset="jat-runtime-linux-$JAT_ARCH.$extension"
+            curl --disable -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 600 \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$JAT_RELEASE_TAG/$asset" \
+              -o "$RUNNER_TEMP/jat-runtime-linux/$asset"
+          done
 
       - name: Validate the complete Linux producer receipt
         env:
@@ -277,13 +277,13 @@ jobs:
           persist-credentials: false
 
       - name: Download the published Windows archive and receipt
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $releaseDir = Join-Path $env:RUNNER_TEMP "jat-runtime-windows"
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
-          & gh release download $env:JAT_RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern jat-runtime-windows-amd64.rcca --pattern jat-runtime-windows-amd64.json --dir $releaseDir
-          if ($LASTEXITCODE -ne 0) { throw "could not download published Windows runtime assets" }
+          foreach ($asset in @("jat-runtime-windows-amd64.rcca","jat-runtime-windows-amd64.json")) {
+            & curl.exe --disable -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 600 "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:JAT_RELEASE_TAG/$asset" -o (Join-Path $releaseDir $asset)
+            if ($LASTEXITCODE -ne 0) { throw "could not download published Windows runtime assets" }
+          }
           "RELEASE_DIR=$releaseDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Validate the complete Windows producer receipt
