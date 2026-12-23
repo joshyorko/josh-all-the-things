@@ -1,5 +1,7 @@
 import hashlib
+import importlib.util
 import json
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -55,3 +57,21 @@ def test_shared_tool_probe_cannot_accept_host_executables(tmp_path):
     link.symlink_to(host)
     with pytest.raises(ValueError, match="prefix"):
         verify_shared_runtime.digest(link, prefix)
+
+
+@pytest.mark.parametrize("fault", ("source", "unchecked", "hash", "missing"))
+def test_shared_import_proof_requires_individual_sources_and_checked_headers(tmp_path, fault):
+    source = tmp_path / "module.py"
+    source.write_bytes(b"pass\n")
+    data = source.read_bytes()
+    with zipfile.ZipFile(tmp_path / "josh-room-startup.zip", "w") as archive:
+        for module in ("boto3", "botocore"):
+            if fault == "missing" and module == "botocore":
+                continue
+            entry = zipfile.ZipInfo(f"{module}/runtime/module.py")
+            entry.comment = hashlib.sha256(data if fault != "source" else b"other").digest()
+            flags = 1 if fault == "unchecked" else 3
+            digest = importlib.util.source_hash(b"other" if fault == "hash" else data)
+            archive.writestr(entry, importlib.util.MAGIC_NUMBER + flags.to_bytes(4, "little") + digest)
+    with pytest.raises(ValueError, match="prepared"):
+        verify_shared_runtime.check_imports(tmp_path)

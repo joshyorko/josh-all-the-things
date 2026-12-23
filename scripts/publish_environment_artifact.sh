@@ -60,8 +60,8 @@ jq -e --arg hauler_launcher "$hauler_launcher" \
   .verified_shared_runtime.age == "1.3.1" and .verified_shared_runtime.restic == "0.19.1" and
   (.verified_shared_runtime | [.restic_sha256,.reader_sha256,.age_sha256,.age_keygen_sha256] |
     all(type == "string" and test("^[a-f0-9]{64}$"))) and
-  (if $platform == "windows_amd64" then .verified_shared_runtime.imports_sha256 == null
-    else (.verified_shared_runtime.imports_sha256 | test("^[a-f0-9]{64}$")) end) and
+  (if $platform == "windows_amd64" then .verified_shared_runtime.imports_sha256 == null and .verified_shared_runtime.verified_writer == "restic-backup"
+    else .verified_shared_runtime.verified_writer == "room-append-v1" and (.verified_shared_runtime.imports_sha256 | test("^[a-f0-9]{64}$")) end) and
   .verified_warm_reuse.fresh_home == true and .verified_warm_reuse.no_build == true and .verified_warm_reuse.provider_unavailable == true and
   .verified_hauler.fresh_home == true and .verified_hauler.command == ["hauler", "version"] and
   .verified_hauler.launcher == ["python", "-c", $hauler_launcher, $expected_hauler_version] and

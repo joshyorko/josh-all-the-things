@@ -84,8 +84,12 @@ check the generated files with `--check`. The hook fingerprint binds sources
 outside the recipe to RCC's cache key. Recreate the Linux amd64 freeze from
 the updated recipe, then verify a clean native build before promotion.
 Keep the official Restic CLI distinct from the pinned-source executable
-that adds the scoped reader, inspector and append commands. The checked
-Python import archive contains runtime dependencies only on Linux.
+that adds the scoped reader and inspector. On Linux, exercise the bounded
+`room-append` writer with a private mode-0700 directory. Windows uses
+the stock Restic backup command and the verified scoped reader. Each
+native job writes a child edit, checks its exact parent, and reads back
+the changed bytes. On Linux the verifier also checks each prepared import
+against its source and CPython checked-hash header.
 
 To roll back, restore the previous client and its matching signed-off pins
 as a unit. Verify the previous release with its own source and schema.

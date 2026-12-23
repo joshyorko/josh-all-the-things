@@ -42,6 +42,47 @@ def test_publisher_calls_the_same_verifier_instead_of_copying_it():
     assert 'verify-published-linux:' not in workflow
 
 
+def test_release_draft_cannot_reuse_a_prefix_or_same_name_stale_asset(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    import sys
+    import textwrap
+    import pytest
+
+    workflow = (WORKFLOWS / "windows-runtime.yml").read_text()
+    body = workflow.split('python3 - "$RUNNER_TEMP/release.json" "$JAT_RELEASE_SOURCE_SHA" "$JAT_RELEASE_TAG" <<\'PY\'\n')[1]
+    gate = textwrap.dedent(body.split("\n          PY\n", 1)[0])
+    sha = "a" * 40
+    tag = "v0.1.25-jat-runtime"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["-", "release.json", sha, tag])
+    directory = Path("dist/release-assets")
+    directory.mkdir(parents=True)
+    names = {"SHA256SUMS", "jat-runtime-provenance.json"}
+    for lane in ("linux_amd64", "linux_arm64", "windows_amd64"):
+        names.add(f"environment_{lane}_freeze.yaml")
+        names.update(f"jat-runtime-{lane.replace('_', '-')}.{suffix}" for suffix in ("rcca", "json"))
+    assets = []
+    for name in names:
+        data = name.encode()
+        (directory / name).write_bytes(data)
+        assets.append(dict(name=name, size=len(data), state="uploaded", digest="sha256:" + hashlib.sha256(data).hexdigest()))
+    release = dict(tag_name=tag, target_commitish=sha, assets=assets, draft=True)
+
+    def verify():
+        Path("release.json").write_text(json.dumps(release))
+        exec(gate, {})
+
+    verify()
+    release["target_commitish"] = sha[:7]
+    with pytest.raises(SystemExit, match="source commit"):
+        verify()
+    release["target_commitish"] = sha
+    assets[0]["digest"] = "sha256:" + "0" * 64
+    with pytest.raises(SystemExit, match="bytes"):
+        verify()
+
+
 def test_windows_exec_keeps_raw_child_stdout_separate_from_validated_receipts():
     workflow = verifier().split('  verify-published-windows:', 1)[1]
     commands = [line for line in workflow.splitlines() if '& $rcc --no-build env exec' in line]

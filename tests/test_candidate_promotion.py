@@ -103,7 +103,7 @@ def test_v3_receipt_requires_actual_gate_success_and_never_rebuilds(
                 assert argv[-3].endswith('verify_shared_runtime.py')
                 Path(argv[-1]).write_text(json.dumps({
                     'protocol': 1, 'python': '3.13.11', 'age': '1.3.1', 'restic': '0.19.1',
-                    'boto3': '1.43.82', 'zstandard': '0.25.0', 'imports_sha256': '9' * 64,
+                    'boto3': '1.43.82', 'zstandard': '0.25.0', 'imports_sha256': '9' * 64, 'verified_writer': 'room-append-v1',
                     'age_sha256': '1' * 64, 'age_keygen_sha256': '2' * 64,
                     'restic_sha256': '3' * 64, 'reader_sha256': '4' * 64,
                 }))

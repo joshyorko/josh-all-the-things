@@ -3,8 +3,8 @@
   "type": "object",
   "required": ["format_version", "operation", "success", "jat_git_sha", "rcc_executable", "rcc_version", "hauler_version", "rcc_source", "platform", "artifact_digest", "specification_digest", "legacy_blueprint_key", "archive", "verified_acquire", "verified_no_build", "verified_exec", "verified_warm_reuse", "verified_hauler", "verified_shared_runtime"],
   "if": {"properties": {"platform": {"const": "windows_amd64"}}},
-  "then": {"properties": {"verified_shared_runtime": {"properties": {"imports_sha256": {"type": "null"}}}}},
-  "else": {"properties": {"verified_shared_runtime": {"properties": {"imports_sha256": {"type": "string"}}}}},
+  "then": {"properties": {"verified_shared_runtime": {"properties": {"imports_sha256": {"type": "null"}, "verified_writer": {"const": "restic-backup"}}}}},
+  "else": {"properties": {"verified_shared_runtime": {"properties": {"imports_sha256": {"type": "string"}, "verified_writer": {"const": "room-append-v1"}}}}},
   "properties": {
     "format_version": {"const": 3},
     "operation": {"const": "build"},
@@ -36,7 +36,7 @@
     "verified_exec": {"type": "object", "required": ["fresh_home"], "properties": {"fresh_home": {"const": true}}, "additionalProperties": false},
     "verified_shared_runtime": {
       "type": "object", "additionalProperties": false,
-      "required": ["protocol", "python", "boto3", "zstandard", "age", "restic", "age_sha256", "age_keygen_sha256", "restic_sha256", "reader_sha256", "imports_sha256"],
+      "required": ["protocol", "python", "boto3", "zstandard", "age", "restic", "age_sha256", "age_keygen_sha256", "restic_sha256", "reader_sha256", "imports_sha256", "verified_writer"],
       "properties": {
         "protocol": {"const": 1},
         "python": {"const": "3.13.11"},
@@ -47,6 +47,7 @@
         "age_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "age_keygen_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "restic_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "verified_writer": {"enum": ["room-append-v1", "restic-backup"]},
         "reader_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "imports_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
       }

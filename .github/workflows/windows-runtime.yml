@@ -921,7 +921,8 @@ jobs:
           [[ -n "$release_id" ]] || { echo "Release ID was not returned by GitHub" >&2; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$RUNNER_TEMP/release.json"
           python3 - "$RUNNER_TEMP/release.json" "$JAT_RELEASE_SOURCE_SHA" "$JAT_RELEASE_TAG" <<'PY'
-          import json, sys
+          import hashlib, json, sys
+          from pathlib import Path
           release = json.load(open(sys.argv[1]))
           source_sha = sys.argv[2]
           release_tag = sys.argv[3]
@@ -933,11 +934,18 @@ jobs:
               "jat-runtime-windows-amd64.json", "jat-runtime-windows-amd64.rcca",
               "jat-runtime-provenance.json", "SHA256SUMS",
           }
-          if release["tag_name"] != release_tag or not release["target_commitish"].startswith(source_sha[:7]):
+          if release["tag_name"] != release_tag or release["target_commitish"] != source_sha:
               raise SystemExit("draft release tag or source commit does not match the JAT release")
           assets = {asset["name"] for asset in release["assets"]}
-          if assets != expected:
+          if assets != expected or len(release["assets"]) != len(expected):
               raise SystemExit(f"release assets do not match the expected files: {sorted(assets)}")
+          for asset in release["assets"]:
+              staged = Path("dist/release-assets") / asset["name"]
+              with staged.open("rb") as stream:
+                  digest = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+              if (asset["state"] != "uploaded" or asset["size"] != staged.stat().st_size
+                      or asset["digest"] != digest):
+                  raise SystemExit("release bytes differ from qualified staged inputs")
           if not release["draft"] and not release.get("immutable", False):
               raise SystemExit("an existing published release is not immutable")
           PY

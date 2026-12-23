@@ -105,6 +105,8 @@ jobs:
               assert entry["archive"] == {"asset": archive, "sha256": receipt["archive"]["sha256"], "size": receipt["archive"]["size"]}
               for key in ("artifact_digest", "specification_digest", "rcc_source"):
                   assert entry[key] == receipt[key], (platform, key)
+              if "verified_shared_runtime" in receipt or "verified_shared_runtime" in entry:
+                  assert entry["verified_shared_runtime"] == receipt["verified_shared_runtime"], platform
 
           sums = Path("SHA256SUMS").read_text().splitlines()
           checksums = {name: digest for digest, name in (line.split("  ", 1) for line in sums)}

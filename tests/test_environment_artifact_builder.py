@@ -22,7 +22,7 @@ from scripts.build_environment_artifact import (
 
 SHARED = {
     "protocol": 1, "python": "3.13.11", "age": "1.3.1", "restic": "0.19.1",
-    "boto3": "1.43.82", "zstandard": "0.25.0", "imports_sha256": "9" * 64,
+    "boto3": "1.43.82", "zstandard": "0.25.0", "imports_sha256": "9" * 64, "verified_writer": "room-append-v1",
     "age_sha256": "1" * 64, "age_keygen_sha256": "2" * 64,
     "restic_sha256": "3" * 64, "reader_sha256": "4" * 64,
 }
@@ -674,7 +674,7 @@ def test_publish_wrapper_accepts_windows_archive_and_keeps_platform_tag(tmp_path
         "verified_acquire": {"fresh_home": True, "no_build": True},
         "verified_no_build": {"fresh_home": True, "no_build": True},
         "verified_exec": {"fresh_home": True},
-        "verified_shared_runtime": {**SHARED, "imports_sha256": None},
+        "verified_shared_runtime": {**SHARED, "imports_sha256": None, "verified_writer": "restic-backup"},
         "verified_warm_reuse": {"fresh_home": True, "no_build": True, "provider_unavailable": True},
         "verified_hauler": {
             "fresh_home": True,

@@ -127,7 +127,8 @@ def main():
                        check=True, timeout=300)
         subprocess.run([str(output), "room-read", "--help"], check=True, timeout=10, stdout=subprocess.DEVNULL)
         subprocess.run([str(output), "room-inspect", "--help"], check=True, timeout=10, stdout=subprocess.DEVNULL)
-        subprocess.run([str(output), "room-append", "--help"], check=True, timeout=10, stdout=subprocess.DEVNULL)
+        if not windows:
+            subprocess.run([str(output), "room-append", "--help"], check=True, timeout=10, stdout=subprocess.DEVNULL)
         prefix = Path(sys.prefix)
         binary = prefix / ("Scripts" if windows else "bin") / output.name
         binary.parent.mkdir(exist_ok=True)
@@ -140,10 +141,10 @@ def main():
             "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
             "inspect_sha256": hashlib.sha256(inspect.read_bytes()).hexdigest(),
             "inspect_protocol": 1,
-            "append_protocol": 1,
-            "append_sha256": hashlib.sha256(append.read_bytes()).hexdigest(),
             "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         }
+        if not windows:
+            metadata.update(append_protocol=1, append_sha256=hashlib.sha256(append.read_bytes()).hexdigest())
         manifest = prefix / "josh-room-restic-reader.json"
         manifest.write_text(json.dumps(metadata, sort_keys=True) + "\n", encoding="utf-8")
         notices = prefix / "josh-room-restic-notices"
