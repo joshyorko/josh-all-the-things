@@ -1653,6 +1653,25 @@ def test_restore_rejects_ambiguous_anchors_before_extraction(tmp_path, extra):
     assert not destination.exists()
 
 
+@pytest.mark.parametrize("kinds", [("file", "file"), ("file", "image"), ("image", "image")])
+def test_extract_allows_only_distinct_image_variants_to_share_a_reference(tmp_path, kinds):
+    haul = tmp_path / "haul.tar.zst"
+    haul.write_bytes(b"haul")
+    name = "hauler/extra:latest"
+    hauler = CapsuleHauler([
+        {"Reference": name, "Type": kinds[0], "Platform": "linux/amd64", "Digest": "sha256:" + "a" * 64},
+        {"Reference": name, "Type": kinds[1], "Platform": "linux/arm64", "Digest": "sha256:" + "b" * 64},
+    ], extracted={name: {"content.txt": b"exact"}})
+    out = tmp_path / "out"
+    result = capsule_service(tmp_path, hauler).extract(ExtractRequest(haul=haul, reference=name, destination=out))
+    if kinds == ("image", "image"):
+        assert result.success and (out / "content.txt").read_bytes() == b"exact"
+    else:
+        assert not result.success and "ambiguous" in result.diagnostics
+        assert not any(call[0] == "extract" for call in hauler.calls)
+        assert not out.exists()
+
+
 def test_extract_rejects_ambiguous_substring_references_before_hauler_runs(tmp_path):
     haul = tmp_path / "haul.tar.zst"
     haul.write_bytes(b"haul")

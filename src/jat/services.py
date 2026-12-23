@@ -1203,13 +1203,20 @@ def _inventory_references(inventory: list[dict]) -> set[str]:
 
 
 def _require_exact_extraction(inventory: list[dict], reference: str) -> None:
-    # Image variants share a name across platforms. A JAT anchor, however,
-    # must identify one file before invoking Hauler's substring selector.
-    matches = sorted(item["Reference"] for item in inventory if reference in item["Reference"])
-    if set(matches) != {reference} or (_is_reserved_jat_reference(reference) and len(matches) != 1):
+    # Hauler selects by substring. Only image variants on distinct platforms
+    # may legitimately match the same name more than once.
+    matches = [item for item in inventory if reference in item["Reference"]]
+    names = sorted(item["Reference"] for item in matches)
+    platforms = {
+        item["Platform"] for item in matches
+        if str(item.get("Type", "")).lower() == "image"
+        and isinstance(item.get("Platform"), str) and item["Platform"].strip()
+    }
+    variants = not _is_reserved_jat_reference(reference) and len(platforms) == len(matches)
+    if set(names) != {reference} or (len(matches) != 1 and not variants):
         raise ValueError(
             f"reference {reference!r} is ambiguous under Hauler's substring matching; "
-            f"matching references: {', '.join(matches)}"
+            f"matching references: {', '.join(names)}"
         )
 
 
