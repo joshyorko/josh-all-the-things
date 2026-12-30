@@ -1,31 +1,33 @@
-# Josh's All the Things
+# JATT
 
-Josh's All the Things (JAT) packages a workspace and its dependencies into a
-portable **software capability capsule**. The resulting archive, called a
-**haul**, can include container images, Helm charts, files, a Homebrew recovery
-export, and the environment your code needs to run. JAT uses
+JATT (Josh-All-The-Things)
+
+Package a workspace and its dependencies into a portable **software capability
+capsule**. The resulting archive, called a **haul**, can include container
+images, Helm charts, files, a Homebrew recovery export, and the environment
+your code needs to run. JATT uses
 [Hauler](https://github.com/hauler-dev/hauler) v2.2.0 to store, transfer, and
 serve the contents.
 
-Run JAT as a standalone Python command (`jat`), as an [RCC](#why-rcc) robot,
+Run JATT as a standalone Python command (`jat`), as an [RCC](#why-rcc) robot,
 or from a self-contained RCC bundle.
 
 ## Inspiration
 
-Andy Clemenko ([@clemenko](https://github.com/clemenko)) inspired JAT with his
+Andy Clemenko ([@clemenko](https://github.com/clemenko)) inspired JATT with his
 [Hauler video](https://youtu.be/Wu6oWNZmVK4) and
 [`hauler_all_the_things.sh`](https://github.com/clemenko/rke_airgap_install/blob/main/hauler_all_the_things.sh)
 script. His [Rancher air-gap guide](https://github.com/clemenko/rke_airgap_install)
 shows how to pack the charts, images, and files for an entire install into one
-haul. JAT extends that idea to a workspace and the runtime that runs it.
+haul. JATT extends that idea to a workspace and the runtime that runs it.
 
 ## Why RCC?
 
 [RCC (Repeatable, Contained Code)](https://github.com/joshyorko/rcc) is a
 single executable that runs automation without requiring a system Python
-installation. You can use it in two ways with JAT.
+installation. You can use it in two ways with JATT.
 
-- **Run JAT locally.** RCC reads [`robot.yaml`](robot.yaml) to find the task
+- **Run JATT locally.** RCC reads [`robot.yaml`](robot.yaml) to find the task
   and its dependencies. It builds the environment once and caches it in
   Holotree so later runs can reuse it.
 - **Move a robot to another machine.** Add `--rcc-environment required` to
@@ -36,16 +38,16 @@ installation. You can use it in two ways with JAT.
 
 You can package and serve files, images, and charts without RCC.
 See the [RCC quickstart](https://github.com/joshyorko/rcc/blob/main/docs/quickstart.md)
-to run your first task or [JAT's artifact guide](docs/environment-artifact-lifecycle.md)
+to run your first task or [JATT's artifact guide](docs/environment-artifact-lifecycle.md)
 for details on verification.
 
 ## Upstream bug reports and fixes
 
-JAT's agents use [the upstream-contribution skill](.agents/skills/upstream-contribution/SKILL.md)
+JATT's agents use [the upstream-contribution skill](.agents/skills/upstream-contribution/SKILL.md)
 when a reproducible defect belongs to Hauler, Josh's RCC fork, or another
 dependency. The workflow routes evidence to the real upstream maintainer,
 deduplicates issues, proposes a focused upstream fix when permitted, and tracks
-the fix until JAT consumes and verifies it. JAT integration bugs stay in this
+the fix until JATT consumes and verifies it. JATT integration bugs stay in this
 repository. This is an agent contribution workflow, **not** a background service
 or new `jat` CLI command.
 
@@ -69,9 +71,9 @@ Move:
   capsule (optionally chunked, with a bounded retry policy for retry-capable
   transfers).
 - `inspect`: list everything inside a capsule — normalized inventory plus
-  identified JAT anchors — without restoring anything.
+  identified JATT anchors — without restoring anything.
 - `extract`: pull one selected reference out of a capsule safely.
-- `restore`: opinionated workspace reconstruction: rebuilds only the JAT-owned
+- `restore`: opinionated workspace reconstruction: rebuilds only the JATT-owned
   workspace / Brew / RCC anchors and ignores unrelated extra content.
 - `serve`: expose capsule content as `auto` (compatible default), `files`,
   `registry`, or `both` concurrently.
@@ -89,13 +91,13 @@ its RCC-managed runtime; it is not the haul itself.
 
 ## Runtime platforms
 
-JAT builds one shared environment per platform for the CLI and Josh Room.
+JATT builds one shared environment per platform for the CLI and Josh Room.
 Edit `conda.yaml` and run `rcc task script -r robot.yaml -- python scripts/sync_runtime.py`
 to update the hook fingerprint and generated Windows input. Regenerate the
 Linux x86-64 freeze after an input change. Native jobs generate the other
 freezes. The RCC hooks install Hauler, age, Restic and its separate checked
 reader/writer on Linux x86-64, Linux ARM64 (`aarch64`), and Windows x64.
-Ordinary standalone JAT use still requires no RCC installation.
+Ordinary standalone JATT use still requires no RCC installation.
 Linux ARM64 resolves the native dependencies in `conda.yaml` and selects the
 [upstream Linux ARM64 Hauler archive](https://github.com/hauler-dev/hauler/releases/tag/v2.2.0).
 
@@ -107,11 +109,11 @@ artifact on a native runner.
 
 ## Build a verified RCC Environment Artifact
 
-Build the canonical JAT runtime artifact with the checksum-pinned Josh RCC
+Build the canonical JATT runtime artifact with the checksum-pinned Josh RCC
 v18.20.2 release. The builder uses separate producer and fresh-verifier homes,
 publishes and exports with RCC's Environment Artifact commands, makes the
 producer unavailable, and proves fresh acquire, no-build resolution, env exec,
-and a second warm execution. Its receipt binds the exact JAT commit and RCC
+and a second warm execution. Its receipt binds the exact JATT commit and RCC
 release source/asset/checksum to the artifact/specification identities and
 archive hash/size. The Hauler check runs through the acquired environment's
 Python and requires Hauler and Python below its `CONDA_PREFIX`, so host tools
@@ -133,7 +135,7 @@ scripts/build_environment_artifact.sh \
 ```
 
 Both outputs are create-only. The format-version 3 receipt binds RCC's artifact,
-specification, and legacy blueprint identities to the exact JAT commit, RCC
+specification, and legacy blueprint identities to the exact JATT commit, RCC
 source/binary checksum, Hauler release, platform, archive SHA-256/size, and
 fresh-acquire/no-build/Hauler/warm-provider proofs. `verified_shared_runtime`
 binds the acquired tool hashes, Python dependencies, Restic protocols and
@@ -142,7 +144,7 @@ remains the logical `hauler version` operation; `verified_hauler.launcher`
 records the Python boundary used to prove it without a host Hauler. The publisher
 rejects v2 receipts and emits the v3 receipt media type; the `.rcca` identity
 and RCC artifact archive format are unchanged.
-RCC owns environment inventory and materialization; JAT does not export or
+RCC owns environment inventory and materialization; JATT does not export or
 import raw Holotree state.
 
 Publish the verified outputs with the token exported by your shell:
@@ -333,17 +335,17 @@ rcc task script -r robot.yaml -- ./jat build \
   --output ./portable-haul.tar.zst
 ```
 
-The RCC archive and its JSON metadata must be supplied together. JAT verifies
+The RCC archive and its JSON metadata must be supplied together. JATT verifies
 the archive size and SHA-256, then asks RCC to verify the saved artifact,
 specification, and platform in a temporary private runtime home. This mode
 requires RCC but does not publish or export a replacement artifact. The saved
 robot path must exist in the materialized workspace. Saved Homebrew archives
-must pass JAT archive safety checks and contain a readable `Brewfile`. `--brew`
+must pass JATT archive safety checks and contain a readable `Brewfile`. `--brew`
 and `--brew-archive` are mutually exclusive; saved RCC inputs cannot be
 combined with RCC capture options. A saved Hauler archive is loaded into the
 owned native Hauler store and its exact inventory identities must survive
 composition. It cannot be combined with image or Hauler manifest inputs, and it
-must not contain JAT-reserved workspace, Brew, or RCC anchors.
+must not contain JATT-reserved workspace, Brew, or RCC anchors.
 Each supplied archive has an 8 GiB input-copy limit, enforced before native
 processing and while copying. RCCA acquisition additionally requires an archive
 of at most 2 GiB and bounded canonical metadata; saved JSON metadata is limited
@@ -395,7 +397,7 @@ rcc task script -r robot.yaml -- ./jat build \
 is consumed by Hauler's native `store sync --image-txt`; each listed image is
 acquired through Hauler's normal remote pull path (with its retry and
 signature/referrer behavior). Lines starting with `#` and blank lines are
-Hauler's business, not JAT's: JAT never parses the list itself.
+Hauler's business, not JATT's: JATT never parses the list itself.
 
 ### Build with Hauler Manifests (Advanced Composition)
 
@@ -408,20 +410,20 @@ rcc task script -r robot.yaml -- ./jat build \
 ```
 
 Hauler manifests are the **advanced declarative composition boundary**. Simple
-JAT flags cover common use; users and agents who need rich Hauler behavior
-express it in Hauler's own manifest model instead of a parallel JAT DSL.
+JATT flags cover common use; users and agents who need rich Hauler behavior
+express it in Hauler's own manifest model instead of a parallel JATT DSL.
 
-JAT commonly composes `Files`, `Images`, and `Charts` manifests. The pinned
+JATT commonly composes `Files`, `Images`, and `Charts` manifests. The pinned
 Hauler v2.2.0 also supports additional native content kinds. Remote
-manifests must use remote payload URLs; JAT does not enable Hauler's
+manifests must use remote payload URLs; JATT does not enable Hauler's
 `--trust-remote-manifests` escape hatch. (Hauler also has a separate product/collection
 acquisition path via `store sync --products`; that is a different mechanism and
 is not part of `--hauler-manifest`.)
 
-JAT syncs your manifests into the same store as its core anchors. Your manifest
+JATT syncs your manifests into the same store as its core anchors. Your manifest
 paths are passed to Hauler exactly as you provide them — Hauler resolves chart
-`valuesFiles` relative to the manifest file, so JAT never relocates or rewrites
-your manifests. JAT's anchors are reserved: if user-provided content replaces or
+`valuesFiles` relative to the manifest file, so JATT never relocates or rewrites
+your manifests. JATT's anchors are reserved: if user-provided content replaces or
 duplicates a reserved anchor reference (`joshs-all-the-things-workspace.tar.zst`,
 `homebrew-recovery.tar.zst`, `rcc-environment.rcca`,
 `rcc-environment-metadata.json`), the build fails instead of producing a capsule
@@ -457,19 +459,19 @@ requires a registry prefix:
   --publish-local --output ./hauler-manifest.yaml
 ```
 
-JAT asks Hauler to add/rewrite and push through existing Docker/Hauler
+JATT asks Hauler to add/rewrite and push through existing Docker/Hauler
 credentials, then creates a **fresh store** and pulls the published remote ref
-before generating the final manifest. Without `--publish-local`, JAT never
-pushes local images. JAT does not accept credentials; configure Docker,
+before generating the final manifest. Without `--publish-local`, JATT never
+pushes local images. JATT does not accept credentials; configure Docker,
 Podman/`REGISTRY_AUTH_FILE`, credential helpers, or `hauler login` directly.
 The pinned Hauler supports `--plain-http` for registry copy, and automatically
 uses HTTP for loopback registry pulls. Manifest operations with
-`--plain-http` are therefore limited to loopback registry references; JAT
+`--plain-http` are therefore limited to loopback registry references; JATT
 rejects non-loopback references and `--images-file` combinations before any
 registry operation. The flag does not enable plain HTTP for arbitrary
 non-loopback sync targets.
-`--ca-file` supports remote acquisition only. JAT rejects it for local image
-publication because the current JAT publication contract cannot apply a custom CA file to registry copy.
+`--ca-file` supports remote acquisition only. JATT rejects it for local image
+publication because the current JATT publication contract cannot apply a custom CA file to registry copy.
 `--ca-file` and the visually explicit `--insecure-skip-tls-verify` are mutually
 exclusive; `--check` requests Hauler's more expensive full store integrity
 check. Receipts never contain CA contents or credentials.
@@ -489,9 +491,9 @@ rcc task script -r robot.yaml -- ./jat build \
   cosign signatures, attestations, SBOMs, and OCI referrers.
 - `--exclude-extras` is an explicit opt-out for smaller/slimmer acquisition.
 - `--retries` is an optional integer `>= 1`. When omitted, Hauler retains its
-  manifest/environment/default retry precedence. An explicit JAT value wins.
+  manifest/environment/default retry precedence. An explicit JATT value wins.
   It describes transfer retries only and does not retry signature verification
-  failures. JAT has no best-effort/ignore-errors mode; a failed transfer fails.
+  failures. JATT has no best-effort/ignore-errors mode; a failed transfer fails.
 
 ### Build a Chunked Haul
 
@@ -503,7 +505,7 @@ rcc task script -r robot.yaml -- ./jat build \
 ```
 
 The pinned Hauler names new chunk files `<output>.001`, `<output>.002`, and so on
-(`chunked-haul.tar.zst.001`, ...). JAT promotes all chunks atomically and reports
+(`chunked-haul.tar.zst.001`, ...). JATT promotes all chunks atomically and reports
 each path, size, and SHA-256. Existing v2.0.3 underscore chunk entrypoints
 (`<base>_0<ext>`) remain discoverable for loading where Hauler supports them.
 Chunked output must be a `.tar` or `.tar.zst` archive name, since Hauler cannot
@@ -512,7 +514,7 @@ counts with an optional `K`, `KB`, `M`, `MB`, `G`, `GB`, `T`, or `TB` suffix
 (binary multiples; e.g. `500M`, `1G`, `500MB`, `1048576`). Chunking and
 containerd export are mutually exclusive.
 
-Hauler stores are ephemeral and JAT-owned. Do not hand a store containing
+Hauler stores are ephemeral and JATT-owned. Do not hand a store containing
 multiple digest entries for the same repository to an older Hauler and write it
 back: that downgrade can lose inventory entries.
 
@@ -526,7 +528,7 @@ rcc task script -r robot.yaml -- ./jat inspect --haul ./everything-haul.tar.zst 
 
 Inspect loads the haul into an owned temporary store and reports a normalized
 content list (reference, type, platform, digest, size, plus bounded extra
-metadata) and which known JAT anchors are present (workspace, Brew recovery,
+metadata) and which known JATT anchors are present (workspace, Brew recovery,
 RCC Environment Artifact + metadata). Arbitrary files, images, charts, and
 referrers are visible, never rejected, and nothing is restored to disk.
 
@@ -559,7 +561,7 @@ rcc task script -r robot.yaml -- ./jat serve --haul ./everything-haul.tar.zst --
   OCI images/charts.
 - `registry` explicitly exposes the OCI store.
 - `both` runs the fileserver and registry concurrently from the same loaded
-  capsule. JAT supervises both children: Ctrl-C/cancellation stops both, a
+  capsule. JATT supervises both children: Ctrl-C/cancellation stops both, a
   failing child stops its sibling and fails the operation, and no Hauler
   processes are left behind.
 
@@ -568,7 +570,7 @@ or an explicit port (no fallback on conflict). Both connection URLs use
 `127.0.0.1`, but the pinned Hauler fileserver listens on all interfaces; its
 receipt reports `all-interfaces`. The registry binds loopback and reports
 `loopback`. A localhost connection URL does not make the fileserver private.
-JAT verifies each actual listener belongs to its Hauler child before readiness.
+JATT verifies each actual listener belongs to its Hauler child before readiness.
 
 All modes work with unpatched Hauler v2.1.1. The proposed optional upstream
 `--host` feature is independent of dynamic ports and is not required.
@@ -606,7 +608,7 @@ rcc task script -r robot.yaml -- ./jat copy \
 Registry targets (`registry://`, `reg://`, `oci://`) are remote artifact
 transfers: Hauler retries each artifact push per `--retries`, and Hauler's
 normal auth/config/environment contract (`hauler login`, `--plain-http`,
-`--insecure`) applies. JAT never stores or prints credentials: targets that
+`--insecure`) applies. JATT never stores or prints credentials: targets that
 embed credentials in their userinfo or query/fragment components are rejected,
 and any credential echo is redacted from diagnostics. Remote capture sources
 (`--images-file`, `--hauler-manifest` URLs) are held to the same standard.
@@ -734,12 +736,12 @@ requires them and you understand the transport tradeoff.
 - `robot.yaml` exposes `Build`, `Restore`, `Serve`, `JAT`, and devTask `Doctor`.
 - `conda.yaml` defines the contained runtime and installs the pinned official
   Hauler release through RCC's `rccPostInstall` hook before the environment is
-  frozen. Homebrew is not part of normal JAT execution; `--brew` is only a
+  frozen. Homebrew is not part of normal JATT execution; `--brew` is only a
   data payload option.
 
 ### Explicit filtered workspace capture
 
-JAT does not read `.gitignore` or `.josh-roomignore`. A caller can explicitly select
+JATT does not read `.gitignore` or `.josh-roomignore`. A caller can explicitly select
 source-only capture without changing or copying its source tree:
 
 ```sh
@@ -761,7 +763,7 @@ The default `full-repository` mode retains the existing capture behavior.
 including worktree pointer files, without following or changing those pointers.
 Other worktree directories are included unless explicitly excluded. Excluded
 Git history, staging state, and worktree files **cannot be recovered** from the
-capsule. JAT validates archive safety; it does not promise relocatable Git
+capsule. JATT validates archive safety; it does not promise relocatable Git
 worktrees even in full-repository mode.
 
 Filtered capture preserves the selected file bytes and applies selection before
@@ -781,14 +783,14 @@ The canonical `BuildRequest` and RCC JSON task input use `workspace_exclusions`,
 `capture_mode`, and `dry_run` with identical semantics. Integrators can check
 `jat.models.WORKSPACE_CAPTURE_POLICY_VERSION == 1`; Room must expand its own
 ignore matching into literal exclusion roots and cannot assume an older installed
-JAT runtime supports this contract.
+JATT runtime supports this contract.
 
 #### Self-contained review candidate
 
 The `Filtered JAT source candidate` workflow runs only on pushes to the draft
 feature branch and has read-only repository permissions. It does not publish a
 release or update runtime pins. It derives a separate RCC environment from the
-tracked platform contract, embeds the exact committed JAT source and thin task
+tracked platform contract, embeds the exact committed JATT source and thin task
 bridge inside that environment, and records per-file source hashes.
 
 `python scripts/build_filtered_candidate.py --rcc /path/to/pinned/rcc --output /new/candidate/directory`
