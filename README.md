@@ -21,6 +21,17 @@ script. His [Rancher air-gap guide](https://github.com/clemenko/rke_airgap_insta
 shows how to pack the charts, images, and files for an entire install into one
 haul. JATT extends that idea to a workspace and the runtime that runs it.
 
+## How Josh Room uses JATT
+
+When I switch machines mid-task, I want my uncommitted changes to come with me.
+That's why [Josh Room](https://github.com/joshyorko/josh-room) uses JATT to
+[pack and restore the workspace](https://github.com/joshyorko/josh-room/blob/main/src/josh_room/jat.py#L573-L630).
+Josh Room handles encryption and storage for saved Rooms.
+
+For a one-off copy, open **JAT Tools** in the Josh Room sidebar in VS Code.
+Choose **Pack Folder into JAT**, copy the haul to the other machine and choose
+**Restore Workspace** there. You don't need a storage account.
+
 ## Why RCC?
 
 [RCC (Repeatable, Contained Code)](https://github.com/joshyorko/rcc) is a
