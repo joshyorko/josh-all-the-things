@@ -13,6 +13,15 @@ standalone Python `jat` command. Hauler v2.2.0 owns the OCI content,
 store, transfer, and serving mechanics; JAT gives the capsule a small, safe,
 human-friendly contract.
 
+## Inspiration
+
+Andy Clemenko ([@clemenko](https://github.com/clemenko)) inspired JAT with his
+[Hauler video](https://youtu.be/Wu6oWNZmVK4) and
+[`hauler_all_the_things.sh`](https://github.com/clemenko/rke_airgap_install/blob/main/hauler_all_the_things.sh)
+script. His [Rancher air-gap guide](https://github.com/clemenko/rke_airgap_install)
+shows how to pack the charts, images, and files for an entire install into one
+haul. JAT extends that idea to a workspace and the runtime that runs it.
+
 ## Upstream bug reports and fixes
 
 JAT's agents use [the upstream-contribution skill](.agents/skills/upstream-contribution/SKILL.md)
