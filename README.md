@@ -1,17 +1,14 @@
 # Josh's All the Things
 
-Josh's All the Things (JAT) captures a portable **software capability capsule**:
-one Hauler-powered haul that can carry a workspace folder, an optional Homebrew
-recovery export, an optional RCC Environment Artifact (`.rcca`), and arbitrary
-extra content — container images, Helm charts, and files. The haul is useful on
-any machine; RCC is optional. The embedded `.rcca` is one possible compute
-payload that gives RCC-aware consumers exact environment reconstruction — it is
-not the definition of a JAT.
+Josh's All the Things (JAT) packages a workspace and its dependencies into a
+portable **software capability capsule**. The resulting archive, called a
+**haul**, can include container images, Helm charts, files, a Homebrew recovery
+export, and the environment your code needs to run. JAT uses
+[Hauler](https://github.com/hauler-dev/hauler) v2.2.0 to store, transfer, and
+serve the contents.
 
-JAT runs as an RCC robot, from a self-contained RCC bundle, or through the
-standalone Python `jat` command. Hauler v2.2.0 owns the OCI content,
-store, transfer, and serving mechanics; JAT gives the capsule a small, safe,
-human-friendly contract.
+Run JAT as a standalone Python command (`jat`), as an [RCC](#why-rcc) robot,
+or from a self-contained RCC bundle.
 
 ## Inspiration
 
@@ -21,6 +18,26 @@ Andy Clemenko ([@clemenko](https://github.com/clemenko)) inspired JAT with his
 script. His [Rancher air-gap guide](https://github.com/clemenko/rke_airgap_install)
 shows how to pack the charts, images, and files for an entire install into one
 haul. JAT extends that idea to a workspace and the runtime that runs it.
+
+## Why RCC?
+
+[RCC (Repeatable, Contained Code)](https://github.com/joshyorko/rcc) is a
+single executable that runs automation without requiring a system Python
+installation. You can use it in two ways with JAT.
+
+- **Run JAT locally.** RCC reads [`robot.yaml`](robot.yaml) to find the task
+  and its dependencies. It builds the environment once and caches it in
+  Holotree so later runs can reuse it.
+- **Move a robot to another machine.** Add `--rcc-environment required` to
+  `jat build` to include the robot's environment as a platform-specific RCC
+  Environment Artifact (`.rcca`). On a compatible machine with RCC installed,
+  `jat restore` verifies that the robot can use the saved interpreter and
+  packages without rebuilding the environment.
+
+You can package and serve files, images, and charts without RCC.
+See the [RCC quickstart](https://github.com/joshyorko/rcc/blob/main/docs/quickstart.md)
+to run your first task or [JAT's artifact guide](docs/environment-artifact-lifecycle.md)
+for details on verification.
 
 ## Upstream bug reports and fixes
 
